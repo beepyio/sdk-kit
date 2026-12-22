@@ -19,4 +19,5 @@ follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through t
 - Open a pull request against `main`. A maintainer reviews it. Pull requests are squash-merged.
 - The pull request title becomes the commit on `main`, so it follows [Conventional Commits](https://www.conventionalcommits.org/):
   `feat: add a method`, `fix: keep the base URL path`, `docs: explain errors`.
-- Releases are cut by the maintainers from `main`.
+- A new case, name or fixture is a `feat`: it makes the SDKs do more, so it is a minor release of the kit.
+- Releases are cut by the maintainers from `main`, as [`checklists/RELEASE.md`](checklists/RELEASE.md) says.

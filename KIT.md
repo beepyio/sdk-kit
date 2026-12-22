@@ -15,6 +15,7 @@ The driver judges nothing. This page is all you need to write one.
 - [What the mock checks](#what-the-mock-checks)
 - [Reading a case](#reading-a-case)
 - [Running it](#running-it)
+- [The live check](#the-live-check)
 - [Before you say it works](#before-you-say-it-works)
 
 ## What is in the kit
@@ -31,6 +32,8 @@ The driver judges nothing. This page is all you need to write one.
 | `mock/`, `runner/` | the mock API and the program that plays the cases |
 | `drivers/typescript/` | the driver of `@beepyio/sdk`, a complete example, and the list of cases that SDK does not pass |
 | `checks/` | checks of the kit itself |
+| `templates/`, `checklists/` | the files every SDK repository copies, and the lists for a new SDK, a new contract and a release |
+| `tools/` | the packer of a release, the taker of a new contract, the state of all releases |
 
 ## Names
 
@@ -284,14 +287,23 @@ names only what differs.
 
 ## Running it
 
-Copy `templates/scripts/kit` to `scripts/kit`. It reads `kit.lock` (the kit's version and sha256), fetches that release, checks it and
-runs:
+Copy `templates/scripts/kit` to `scripts/kit`, and write `kit.lock` beside it, in the root of your repository:
 
-```bash
-node .kit/runner/run.mjs --driver "<command>" --coverage coverage.json
+```json
+{ "version": "1.0.0", "sha256": "<the sha256 of sdk-kit-1.0.0.tar.gz, 64 hex digits>" }
 ```
 
-`--only retry` plays the cases whose id starts with `retry`. The exit code is 0 when all is well, 1 when something failed, 2 when the
+```bash
+node scripts/kit --driver "<command>"
+```
+
+It fetches that release of the kit into `.kit/` (keep that folder out of git), checks its sha256 and runs, in your repository's root:
+
+```bash
+node .kit/runner/run.mjs --coverage coverage.json --driver "<command>"
+```
+
+What else you write is passed on: `--only retry` plays the cases whose id starts with `retry`. The exit code is 0 when all is well, 1 when something failed, 2 when the
 call was wrong. `--differences` belongs to the TypeScript SDK, which is older than the kit; a new SDK has no such list. To see the
 kit at work, run it against that SDK, in the kit's folder:
 
@@ -303,7 +315,7 @@ node runner/run.mjs --driver "node drivers/typescript/driver.mjs" --differences 
 ```
 
 With a local copy of the kit, set `BEEPY_KIT_DIR` to its folder before you run `scripts/kit`; nothing is fetched then.
-Never do that in CI. You need Node 22 or newer.
+In CI that is refused. You need Node 22 or newer.
 
 | Language | Driver command |
 |---|---|
@@ -324,6 +336,13 @@ Never do that in CI. You need Node 22 or newer.
 ```
 
 A case that needs a left-out op is not played; the run prints it as a warning. Never leave an op out to get a green run.
+
+## The live check
+
+Right before a release, `node scripts/kit live --driver "<command>"` makes ten calls to the real API with the test key in
+`BEEPY_SMOKE_KEY`, through the same driver. Nothing in the driver changes for it: `base_url` is then the real address, the sleep really
+waits, and `now_ms` is the real time. A driver that knows the mock's address, or a key, by heart fails here.
+[`checklists/RELEASE.md`](checklists/RELEASE.md#the-live-check) names the calls and what the key needs. Run it in the release job only.
 
 ## Before you say it works
 
