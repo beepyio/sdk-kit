@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+.kit/
+/release/
+*.log
+*.tgz
+*.tar.gz
+.env
+.env.*
+!.env.example
+.DS_Store
