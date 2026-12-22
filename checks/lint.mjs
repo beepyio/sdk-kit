@@ -185,7 +185,7 @@ function plainFindings(kit) {
 
 function licenceFindings(root) {
   return readdirSync(root, { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile() && /\.(mjs|js|ts|sh)$/.test(e.name))
+    .filter((e) => e.isFile() && (/\.(mjs|js|ts|sh)$/.test(e.name) || e.parentPath.endsWith("scripts")))
     .map((e) => relative(root, join(e.parentPath, e.name)))
     .filter((path) => !/(^|\/)(node_modules|\.[^/]+)\//.test(path))
     .filter((path) => !readFileSync(join(root, path), "utf8").split("\n", 2).join("\n").includes("SPDX-License-Identifier: MIT"))
