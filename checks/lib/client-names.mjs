@@ -10,6 +10,9 @@ const ALL = ["ts", ...FOUR];
 /** What the SDKs have and the live TypeScript SDK does not. */
 const NOT_IN_TS = ["from_env", "webhook"];
 
+/** The option types a language must name, by what they are for. */
+const OPTION_TYPES = { go: ["client", "call", "webhook"], rust: ["client_builder"] };
+
 const isText = (v) => typeof v === "string" && v !== "";
 const sameSet = (a, b) => isDeepStrictEqual([...a].sort(), [...b].sort());
 
@@ -18,7 +21,7 @@ const bare = (name) => name.replace(/^\*?(beepy\.)?/, "").replace(/\(.*$/, "");
 
 /** The Go names that stand beside the types and constants of models.json in the one package `beepy`. */
 export function goClientNames(face) {
-  const { client, errors, options, ops } = face;
+  const { client, errors, options, option_types: optionTypes, ops } = face;
   const verify = ops.find((o) => o.op === "webhook.verify");
   const named = [
     client.type.go,
@@ -28,6 +31,7 @@ export function goClientNames(face) {
     ...client.options.map((o) => o.go).filter((n) => n !== "first argument"),
     ...errors.types.map((e) => e.go),
     ...Object.values(options).map((o) => o.go),
+    ...Object.values(optionTypes?.go ?? {}),
   ];
   const tolerance = /With\w+/.exec(verify?.constructor.find((a) => a.name === "tolerance")?.names?.go ?? "")?.[0];
   return [...named.filter(isText).map(bare), "NewWebhook", ...(tolerance === undefined ? [] : [tolerance])];
@@ -76,6 +80,12 @@ export function clientFindings(kit) {
     }
   }
   for (const [name, option] of Object.entries(face.options)) needs(`options ${name}`, option, FOUR);
+
+  for (const [l, uses] of Object.entries(OPTION_TYPES)) {
+    for (const use of uses) if (!isText(face.option_types?.[l]?.[use])) found.push(`interface.json option_types: ${l} has no name for ${use}`);
+  }
+  const builder = face.option_types?.rust?.client_builder;
+  if (isText(builder) && !/^beepy::[A-Z]\w+$/.test(builder)) found.push(`interface.json option_types: ${builder} is not a type at the root of beepy`);
 
   const verify = face.ops.find((o) => o.op === "webhook.verify");
   needs("webhook.verify tolerance", verify?.constructor.find((a) => a.name === "tolerance")?.names, FOUR);

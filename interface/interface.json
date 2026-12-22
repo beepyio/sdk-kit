@@ -229,6 +229,11 @@
       "rust": "WaitOptions::new().timeout(Duration)"
     }
   },
+  "option_types": {
+    "note": "the types an option or a builder has where a language names them; Python and PHP take arguments and have none",
+    "go": { "client": "ClientOption", "call": "CallOption", "webhook": "WebhookOption" },
+    "rust": { "client_builder": "beepy::BeepyBuilder" }
+  },
   "ops": [
     {
       "op": "key.get",

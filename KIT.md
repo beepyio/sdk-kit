@@ -55,6 +55,7 @@ op its public name in every language. `access` is the way to the method, `signat
 | `packages` | the package, and the line that imports it |
 | `client` | the client's type, how to make one, `from_env`, the resources (with their Go and Rust types), every option with its default |
 | `options` | the options of one call |
+| `option_types` | the types of those options in Go, and of the client's builder in Rust |
 | `errors` | the base, and for each `type` of the table in [Writing the answer](#writing-the-answer) the error of your language and its fields |
 | `laravel` | the names of the Laravel package. The kit has no driver for it |
 
