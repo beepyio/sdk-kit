@@ -1,0 +1,19 @@
+{
+  "vectors": [
+    {
+      "id": "webhook.two-signatures-second-matches",
+      "title": "Secret roll: the first v1 entry is from the old secret, the second from ours; the event is returned",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0001",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,SokNhK7/7GuFkK7lysD8AwM3NoZVbxFAFVkc2qVK2Ww= v1,9vS+2fsnITCK7lwwvB8bMNbFBcJ/wb9YqFinvctVSqA="
+      },
+      "payload": "{\"type\":\"ask.answered\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"ask\":{\"id\":\"0193f0a9-1111-7aaa-8bbb-000000000001\",\"status\":\"answered\"}}}",
+      "expect": { "ok": true, "result": { "id": "msg_2fKitExample0001", "type": "ask.answered", "timestamp": "2026-12-03T04:22:40Z" } }
+    }
+  ]
+}

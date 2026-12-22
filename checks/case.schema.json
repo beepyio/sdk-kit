@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One behaviour case: one call, or several in order, and the exact conversation each must cause",
+  "oneOf": [{ "$ref": "#/$defs/single_case" }, { "$ref": "#/$defs/case_with_steps" }],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z]+(\\.[a-z0-9-]+)+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "op": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)?$" },
+    "ops": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/op" } },
+    "single_case": {
+      "type": "object",
+      "required": ["id", "title", "since", "ops", "call", "timeline", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "since": { "$ref": "#/$defs/version" },
+        "ops": { "$ref": "#/$defs/ops" },
+        "client": { "$ref": "#/$defs/client" },
+        "call": { "$ref": "#/$defs/call" },
+        "timeline": { "$ref": "#/$defs/timeline" },
+        "expect": { "$ref": "#/$defs/expect" }
+      }
+    },
+    "case_with_steps": {
+      "type": "object",
+      "required": ["id", "title", "since", "ops", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "since": { "$ref": "#/$defs/version" },
+        "ops": { "$ref": "#/$defs/ops" },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["title", "call", "timeline", "expect"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "$ref": "#/$defs/title" },
+              "client": { "$ref": "#/$defs/client" },
+              "call": { "$ref": "#/$defs/call" },
+              "timeline": { "$ref": "#/$defs/timeline" },
+              "expect": { "$ref": "#/$defs/expect" }
+            }
+          }
+        }
+      }
+    },
+    "client": {
+      "description": "Client options other than the defaults. Without api_key the kit's made-up test key is used, without base_url the mock's address.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "api_key": { "type": "string" },
+        "base_url": { "type": "string" },
+        "timeout_s": { "type": "number", "minimum": 0 },
+        "max_tries": { "type": "integer" },
+        "user_agent": { "type": "string" }
+      }
+    },
+    "call": {
+      "type": "object",
+      "required": ["op", "args"],
+      "additionalProperties": false,
+      "properties": { "op": { "$ref": "#/$defs/op" }, "args": { "type": "object" } }
+    },
+    "timeline": {
+      "type": "array",
+      "items": { "oneOf": [{ "$ref": "#/$defs/exchange" }, { "$ref": "#/$defs/sleep" }] }
+    },
+    "seconds": {
+      "description": "Exact, or a range with both ends allowed.",
+      "oneOf": [
+        { "type": "number", "minimum": 0 },
+        {
+          "type": "object",
+          "required": ["min", "max"],
+          "additionalProperties": false,
+          "properties": { "min": { "type": "number", "minimum": 0 }, "max": { "type": "number", "minimum": 0 } }
+        }
+      ]
+    },
+    "sleep": {
+      "type": "object",
+      "required": ["sleep_s"],
+      "additionalProperties": false,
+      "properties": { "sleep_s": { "$ref": "#/$defs/seconds" } }
+    },
+    "exchange": {
+      "type": "object",
+      "required": ["request", "respond"],
+      "additionalProperties": false,
+      "properties": { "request": { "$ref": "#/$defs/request" }, "respond": { "$ref": "#/$defs/respond" } }
+    },
+    "request": {
+      "type": "object",
+      "required": ["method", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "method": { "enum": ["GET", "POST", "PATCH", "DELETE"] },
+        "path": { "description": "After percent-decoding.", "type": "string", "pattern": "^/v1/" },
+        "raw_path": { "description": "Exactly as sent, when the encoding itself is the point.", "type": "string", "pattern": "^/v1/[^?#\\s]*$" },
+        "query": {
+          "description": "The whole query. A list is the same name sent several times, in this order.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "oneOf": [
+              { "type": ["string", "integer"] },
+              { "type": "array", "minItems": 1, "items": { "type": "string" } }
+            ]
+          }
+        },
+        "headers": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z0-9-]+$" },
+          "additionalProperties": { "$ref": "#/$defs/header_rule" }
+        },
+        "json": { "description": "The whole body, equal in value. Not given: there must be no body." }
+      }
+    },
+    "header_rule": {
+      "description": "Exact text; or a pattern; or: remember this value; the value remembered; not there.",
+      "oneOf": [
+        { "type": "string" },
+        { "$ref": "#/$defs/match" },
+        { "$ref": "#/$defs/capture" },
+        { "$ref": "#/$defs/same" },
+        { "$ref": "#/$defs/absent" }
+      ]
+    },
+    "match": {
+      "type": "object",
+      "required": ["match"],
+      "additionalProperties": false,
+      "properties": { "match": { "type": "string", "minLength": 1 } }
+    },
+    "capture": {
+      "type": "object",
+      "required": ["capture"],
+      "additionalProperties": false,
+      "properties": { "capture": { "type": "string", "minLength": 1 }, "match": { "type": "string", "minLength": 1 } }
+    },
+    "same": {
+      "type": "object",
+      "required": ["same"],
+      "additionalProperties": false,
+      "properties": { "same": { "type": "string", "minLength": 1 } }
+    },
+    "absent": {
+      "type": "object",
+      "required": ["absent"],
+      "additionalProperties": false,
+      "properties": { "absent": { "const": true } }
+    },
+    "respond": {
+      "description": "What the mock answers: a status with at most one body, a closed connection, or a redirect.",
+      "oneOf": [
+        { "$ref": "#/$defs/empty_answer" },
+        { "$ref": "#/$defs/fixture_answer" },
+        { "$ref": "#/$defs/json_answer" },
+        { "$ref": "#/$defs/problem_answer" },
+        { "$ref": "#/$defs/text_answer" },
+        { "$ref": "#/$defs/drop" },
+        { "$ref": "#/$defs/redirect" }
+      ]
+    },
+    "status": { "type": "integer", "minimum": 200, "maximum": 599 },
+    "headers": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9-]+$" },
+      "additionalProperties": { "type": "string" }
+    },
+    "delay_ms": { "description": "Real time the mock waits first; only for the time-out case.", "type": "integer", "minimum": 1 },
+    "empty_answer": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "headers": { "$ref": "#/$defs/headers" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" }
+      }
+    },
+    "fixture_answer": {
+      "type": "object",
+      "required": ["status", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "headers": { "$ref": "#/$defs/headers" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" },
+        "fixture": { "$ref": "#/$defs/fixture_name" },
+        "merge": { "$ref": "#/$defs/merge" }
+      }
+    },
+    "json_answer": {
+      "type": "object",
+      "required": ["status", "json"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "headers": { "$ref": "#/$defs/headers" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" },
+        "json": true
+      }
+    },
+    "problem_answer": {
+      "type": "object",
+      "required": ["status", "problem"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "headers": { "$ref": "#/$defs/headers" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" },
+        "problem": {
+          "type": "object",
+          "required": ["code", "title"],
+          "properties": { "code": { "type": "string" }, "title": { "type": "string" } }
+        }
+      }
+    },
+    "text_answer": {
+      "type": "object",
+      "required": ["status", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "headers": { "$ref": "#/$defs/headers" },
+        "delay_ms": { "$ref": "#/$defs/delay_ms" },
+        "text": { "type": "string" }
+      }
+    },
+    "drop": {
+      "type": "object",
+      "required": ["drop"],
+      "additionalProperties": false,
+      "properties": { "drop": { "const": true } }
+    },
+    "redirect": {
+      "type": "object",
+      "required": ["redirect"],
+      "additionalProperties": false,
+      "properties": { "redirect": { "const": true } }
+    },
+    "fixture_name": { "type": "string", "pattern": "^[a-z-]+\\.[a-z0-9-]+$" },
+    "merge": { "description": "Top-level fields put over the fixture's.", "type": "object", "minProperties": 1 },
+    "expect": { "oneOf": [{ "$ref": "#/$defs/expect_ok" }, { "$ref": "#/$defs/expect_error" }] },
+    "expect_ok": {
+      "type": "object",
+      "required": ["ok", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": { "const": true },
+        "result": { "description": "A fixture (equal in every field), an object (every listed field equal), or a plain value; null when the call returns nothing." },
+        "replayed": { "type": "boolean" },
+        "extra_keys": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "retries": { "$ref": "#/$defs/retries" }
+      }
+    },
+    "expect_error": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": { "const": false },
+        "error": { "$ref": "#/$defs/error" },
+        "extra_keys": { "description": "As in expect_ok, for the problem.", "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "retries": { "$ref": "#/$defs/retries" }
+      }
+    },
+    "error": {
+      "description": "Every listed field must be equal.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "status", "code"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "api" },
+            "status": { "type": "integer" },
+            "code": { "type": "string" },
+            "problem": { "type": ["object", "null"] },
+            "request_id": { "type": ["string", "null"] },
+            "retry_after_s": { "type": ["integer", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "network" },
+            "reason": { "description": "Listed only for the two reasons that are the same everywhere.", "enum": ["timeout", "redirect"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": { "type": { "const": "config" } }
+        },
+        {
+          "type": "object",
+          "required": ["type", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "webhook" },
+            "reason": {
+              "enum": ["missing_header", "bad_timestamp", "timestamp_out_of_tolerance", "no_matching_signature", "bad_secret", "bad_payload"]
+            }
+          }
+        }
+      ]
+    },
+    "retries": {
+      "description": "What on_retry heard, in order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["wait_s", "next_try"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string" },
+          "reason": { "enum": ["timeout"] },
+          "wait_s": { "$ref": "#/$defs/seconds" },
+          "next_try": { "type": "integer", "minimum": 2 }
+        }
+      }
+    },
+    "vectors_file": {
+      "type": "object",
+      "required": ["vectors"],
+      "additionalProperties": false,
+      "properties": {
+        "vectors": {
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/single_vector" }, { "$ref": "#/$defs/vector_with_steps" }] }
+        }
+      }
+    },
+    "webhook_headers": { "type": "object", "additionalProperties": { "type": "string" } },
+    "single_vector": {
+      "type": "object",
+      "required": ["id", "title", "since", "secret", "tolerance_s", "now", "headers", "payload", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "since": { "$ref": "#/$defs/version" },
+        "secret": { "type": "string" },
+        "tolerance_s": { "type": "integer", "minimum": 0 },
+        "now": { "description": "The receiver's clock, Unix seconds.", "type": "integer" },
+        "headers": { "$ref": "#/$defs/webhook_headers" },
+        "payload": { "description": "The raw body; its UTF-8 bytes are what was signed.", "type": "string" },
+        "expect": { "$ref": "#/$defs/expect" }
+      }
+    },
+    "vector_with_steps": {
+      "description": "One message checked in several ways: a step names only what differs from the vector.",
+      "type": "object",
+      "required": ["id", "title", "since", "secret", "tolerance_s", "now", "headers", "payload", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "since": { "$ref": "#/$defs/version" },
+        "secret": { "type": "string" },
+        "tolerance_s": { "type": "integer", "minimum": 0 },
+        "now": { "type": "integer" },
+        "headers": { "$ref": "#/$defs/webhook_headers" },
+        "payload": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["title", "expect"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "$ref": "#/$defs/title" },
+              "now": { "type": "integer" },
+              "headers": { "$ref": "#/$defs/webhook_headers" },
+              "expect": { "$ref": "#/$defs/expect" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
