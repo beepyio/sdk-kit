@@ -1,0 +1,30 @@
+{
+  "id": "posts.resolve.no-id",
+  "title": "A resolved post that comes back without an ID is an API error with its status, and is not sent again",
+  "since": "1.0.0",
+  "ops": ["posts.resolve"],
+  "steps": [
+    {
+      "title": "every other field is there",
+      "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+          "respond": { "status": 200, "fixture": "post.resolved", "merge": { "id": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "the JSON of a gateway",
+      "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+          "respond": { "status": 200, "json": { "message": "Service is starting" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "id": "retry.replayed",
+  "title": "Replayed tells of an earlier call, not of the SDK's own second try: with a key the SDK made, the header is passed over",
+  "since": "1.0.0",
+  "ops": ["asks.create", "asks.create_and_wait", "posts.create", "runs.end", "runs.start"],
+  "steps": [
+    {
+      "title": "a post, with a key the SDK made",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "idempotent-replayed": "true" },
+            "fixture": "post-write-result.created"
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": false,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a post, with the caller's key: the header counts",
+      "call": {
+        "op": "posts.create",
+        "args": { "body": { "title": "Deploy finished" }, "idempotency_key": "deploy-8841" }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": "deploy-8841" },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": "deploy-8841" },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "idempotent-replayed": "true" },
+            "fixture": "post-write-result.created"
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": true,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "an ask",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "ask.pending" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending" },
+        "replayed": false,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "an ask and its wait",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "ask.answered" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "end": "answered", "ask": { "fixture": "ask.answered" } },
+        "replayed": false,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a run that was started",
+      "call": {
+        "op": "runs.start",
+        "args": { "body": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" } }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" }
+          },
+          "respond": { "status": 201, "headers": { "idempotent-replayed": "true" }, "fixture": "run.running" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "run.running" },
+        "replayed": false,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a run that is running already: 200 says so with any key",
+      "call": {
+        "op": "runs.start",
+        "args": { "body": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" } }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" }
+          },
+          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "run.running" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "run.running" },
+        "replayed": true,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a run that was ended",
+      "call": { "op": "runs.end", "args": { "run": "deploy:api/8841", "body": { "result": "succeeded" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs/deploy:api/8841/end",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841/end",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "result": "succeeded" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs/deploy:api/8841/end",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841/end",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "result": "succeeded" }
+          },
+          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "run.succeeded" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "run.succeeded" },
+        "replayed": false,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    }
+  ]
+}

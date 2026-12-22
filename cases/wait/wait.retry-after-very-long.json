@@ -1,0 +1,66 @@
+{
+  "id": "wait.retry-after-very-long",
+  "title": "A very long Retry-After in a wait: the pause ends at the time limit, and the last read still counts",
+  "since": "1.0.0",
+  "ops": ["asks.wait_for_answer"],
+  "steps": [
+    {
+      "title": "one above 2 to the 64th, which must not turn into 1",
+      "call": {
+        "op": "asks.wait_for_answer",
+        "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001", "timeout_s": 12 }
+      },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "headers": { "retry-after": "18446744073709551617" },
+            "fixture": "ask.pending",
+            "merge": { "retry_after_s": null }
+          }
+        },
+        { "sleep_s": 12 },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "ask.answered" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "end": "answered", "ask": { "fixture": "ask.answered" } },
+        "replayed": false
+      }
+    },
+    {
+      "title": "400 digits",
+      "call": {
+        "op": "asks.wait_for_answer",
+        "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001", "timeout_s": 12 }
+      },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "headers": {
+              "retry-after": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+            },
+            "fixture": "ask.pending",
+            "merge": { "retry_after_s": null }
+          }
+        },
+        { "sleep_s": 12 },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "ask.answered" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "end": "answered", "ask": { "fixture": "ask.answered" } },
+        "replayed": false
+      }
+    }
+  ]
+}

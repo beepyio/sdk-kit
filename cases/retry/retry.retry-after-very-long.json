@@ -1,0 +1,105 @@
+{
+  "id": "retry.retry-after-very-long",
+  "title": "A Retry-After of digits has no upper length: a very long one is above 10 s, so the error comes at once",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "one above 2 to the 64th, which must not turn into 1",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "headers": { "retry-after": "18446744073709551617" },
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 429, "code": "rate_limited" } }
+    },
+    {
+      "title": "one above 2 to the 32nd, with a 503",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 503,
+            "headers": { "retry-after": "4294967297" },
+            "problem": { "code": "service_unavailable", "title": "Try again.", "status": 503 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 503, "code": "service_unavailable" } }
+    },
+    {
+      "title": "400 digits, more than any number type holds",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "headers": {
+              "retry-after": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+            },
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 429, "code": "rate_limited" } }
+    },
+    {
+      "title": "many zeros in front of a 2 are a 2",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "headers": { "retry-after": "0000000000000000000000000000002" },
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429 }
+          }
+        },
+        { "sleep_s": 2 },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": false,
+        "retries": [{ "code": "rate_limited", "wait_s": 2, "next_try": 2 }]
+      }
+    }
+  ]
+}

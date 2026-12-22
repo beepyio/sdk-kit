@@ -67,7 +67,8 @@ test("a driver that does not start fails the run", async () => {
 
 test("a driver that breaks is started again, three times", async () => {
   const { results } = await run("ends", { only: "posts.create", differences: undefined });
-  assert.equal(results.length, 3);
+  assert.equal(results.length, 4);
+  assert.match(results[3].why[0], /not played: the driver broke 3 times/);
   const four = await run("ends", { only: "", coverage: coverageWith() });
   const failed = four.results.filter((r) => r.state === "failed").map((r) => r.why[0]);
   assert.equal(failed.filter((why) => /the driver ended/.test(why)).length, 3);

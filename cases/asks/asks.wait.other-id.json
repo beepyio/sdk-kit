@@ -1,0 +1,70 @@
+{
+  "id": "asks.wait.other-id",
+  "title": "Another ask than the one asked for, or one without an ID, is an API error with its status, and final",
+  "since": "1.0.0",
+  "ops": ["asks.wait"],
+  "steps": [
+    {
+      "title": "the ID of another ask",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": { "id": "0193f0a9-1111-7aaa-8bbb-000000000009" }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "no ID",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "an ID that is null",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "fixture": "ask.answered", "merge": { "id": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "the same ID in capitals is the same ask",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": { "id": "0193F0A9-1111-7AAA-8BBB-000000000001" }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.answered", "merge": { "id": "0193F0A9-1111-7AAA-8BBB-000000000001" } }
+      }
+    }
+  ]
+}

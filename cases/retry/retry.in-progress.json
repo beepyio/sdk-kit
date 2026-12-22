@@ -1,6 +1,6 @@
 {
   "id": "retry.in-progress",
-  "title": "409 idempotency_in_progress: the first call is still at work, so the same key is sent again and its answer comes back",
+  "title": "409 idempotency_in_progress: the first call is still at work, so the same key is sent again, and its answer is that of this call",
   "since": "1.0.0",
   "ops": ["posts.create"],
   "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
@@ -32,7 +32,7 @@
   "expect": {
     "ok": true,
     "result": { "fixture": "post-write-result.created" },
-    "replayed": true,
+    "replayed": false,
     "retries": [{ "code": "idempotency_in_progress", "wait_s": 1, "next_try": 2 }]
   }
 }

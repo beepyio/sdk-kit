@@ -14,6 +14,7 @@ The driver judges nothing. This page is all you need to write one.
 - [Sleep and clock](#sleep-and-clock)
 - [What the mock checks](#what-the-mock-checks)
 - [Reading a case](#reading-a-case)
+- [What the kit cannot see](#what-the-kit-cannot-see)
 - [Running it](#running-it)
 - [The live check](#the-live-check)
 - [Before you say it works](#before-you-say-it-works)
@@ -189,7 +190,9 @@ Three ops have arguments of their own:
 | yes or no (`approved`) | `true` or `false` |
 | nothing | `null` |
 
-- **`replayed`** is the object's own `replayed`, which is not part of `result`. Leave it out when the type has none.
+- **`replayed`** is the object's own `replayed`, which is not part of `result`. Leave it out when the type has none. It tells of an
+  earlier call, not of the SDK's own second try: the header counts only when the case gives an `idempotency_key`, and a started run
+  that comes back with `200` is a replayed one with any key.
 - **`extra_keys`** lists the names in the returned object's own `extra`, in any order (`WaitResult`: those of its ask; a page: those of the
   page, not of its items), else `[]`. The kit
   expects `[]` unless the case says otherwise. So a field the contract has and the SDK does not know turns the run red.
@@ -238,7 +241,8 @@ No test waits for real, so the SDK's sleep and clock are replaced through its ow
 - **Clock:** `now_ms` of the call, and after each sleep the `now_ms` it answered. Keep it in one variable, and turn it into the unit your
   SDK's clock uses. Never read the real clock.
 - Send the sleep with a plain HTTP call of the driver, not with the SDK. A sleep that fails is a `driver` error.
-- Time-outs of a request stay real. They are the platform's, and one case tests them with a limit of 0.2 s.
+- Time-outs of a request stay real. They are the platform's, and `retry.timeout` tests them with a limit of 0.2 s.
+  `retry.redirect-without-body` has a limit of 1 s, which only an SDK that waits for the body reaches.
 
 The mock keeps sleeps and requests in one list, so a case can say "request, 2 seconds, the same request again".
 
@@ -279,11 +283,28 @@ When a case fails, open its file: it is the whole conversation. The form is in `
   `{"same": "<name>"}` (the remembered value again), `{"absent": true}`.
 - An answer is a `status` with at most one of `fixture` (with `merge`: fields put over it), `json`, `problem`, `text`; or
   `{"drop": true}` (the connection closes without an answer); or `{"redirect": true}` (a `302`). `delay_ms` makes it late.
+  A redirect may have a `body`: `cut` closes the connection in the middle of it, `never` keeps the connection open and sends none.
+  A `text` with a JSON `content-type` is JSON written by hand, for a number like `3.0`.
 - `expect`: what the driver must report.
 - A case with `steps` holds several calls. Each is its own `call` line, with the `id` `<case>#1`, `<case>#2` …
 
 A webhook vector is the same idea: `secret`, `tolerance_s`, `now` (Unix seconds, may have parts of one), `headers`, `payload`,
 `expect`. With `steps`, each step names only what differs.
+
+## What the kit cannot see
+
+An SDK that passes every case still needs tests of its own for these:
+
+| What | Why no case shows it |
+|---|---|
+| The last read of a wait ends after 10 s | It would take 10 s of real time. The cases check that it is one try |
+| Certificates, and an unknown or wrong one | The mock is plain HTTP |
+| No proxy for `localhost`, `127.0.0.1` and `[::1]` | The runner tells the driver to use none |
+| An answer that is too large, or packed and broken | The mock sends small answers, never packed |
+| Answers with a `1xx` status | The mock sends none |
+| Whole numbers above 2^53 in `metadata` and `data` | The runner reads answers with JavaScript, which rounds them |
+| Header names of a `RawResponse` | The driver writes them in lower case |
+| The key or a secret in what an error carries beside its text | The driver hands on only the fields listed above |
 
 ## Running it
 

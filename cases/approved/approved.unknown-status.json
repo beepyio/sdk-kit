@@ -1,0 +1,54 @@
+{
+  "id": "approved.unknown-status",
+  "title": "A status nobody knows yet is never an approval, though the ask holds an answer with Approve",
+  "since": "1.0.0",
+  "ops": ["approved"],
+  "steps": [
+    {
+      "title": "an ask",
+      "call": {
+        "op": "approved",
+        "args": { "ask": { "fixture": "ask.answered", "merge": { "status": "superseded" } } }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "the result of a wait",
+      "call": {
+        "op": "approved",
+        "args": {
+          "result": { "ask": { "fixture": "ask.answered", "merge": { "status": "superseded" } }, "end": "superseded" }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "a result that calls it answered",
+      "call": {
+        "op": "approved",
+        "args": {
+          "result": { "ask": { "fixture": "ask.answered", "merge": { "status": "superseded" } }, "end": "answered" }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "an answered ask in a result with another end",
+      "call": {
+        "op": "approved",
+        "args": { "result": { "ask": { "fixture": "ask.answered" }, "end": "superseded" } }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "a status that is missing",
+      "call": { "op": "approved", "args": { "ask": { "fixture": "ask.answered", "merge": { "status": null } } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    }
+  ]
+}

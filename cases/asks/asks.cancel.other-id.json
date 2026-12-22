@@ -1,0 +1,97 @@
+{
+  "id": "asks.cancel.other-id",
+  "title": "Another ask than the one asked for, or one without an ID, is an API error with its status, and final",
+  "since": "1.0.0",
+  "ops": ["asks.cancel"],
+  "steps": [
+    {
+      "title": "the ID of another ask",
+      "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.cancelled",
+            "merge": { "id": "0193f0a9-1111-7aaa-8bbb-000000000009" }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "no ID",
+      "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "an ID that is null",
+      "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "ask.cancelled", "merge": { "id": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "the same ID in capitals is the same ask",
+      "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.cancelled",
+            "merge": { "id": "0193F0A9-1111-7AAA-8BBB-000000000001" }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.cancelled", "merge": { "id": "0193F0A9-1111-7AAA-8BBB-000000000001" } }
+      }
+    },
+    {
+      "title": "the ask inside the problem of a 409 is not compared",
+      "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 409,
+            "problem": {
+              "code": "ask_already_answered",
+              "title": "The ask is already answered.",
+              "status": 409,
+              "ask": { "id": "0193f0a9-1111-7aaa-8bbb-000000000009", "status": "answered" }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "api",
+          "status": 409,
+          "code": "ask_already_answered",
+          "problem": { "ask": { "id": "0193f0a9-1111-7aaa-8bbb-000000000009", "status": "answered" } }
+        }
+      }
+    }
+  ]
+}

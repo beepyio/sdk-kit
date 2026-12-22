@@ -1,0 +1,96 @@
+{
+  "id": "retry.redirect-without-body",
+  "title": "The status decides before the body is read: a redirect is one at once, also when its body is cut or never comes",
+  "since": "1.0.0",
+  "ops": ["asks.get", "asks.wait_for_answer", "posts.create"],
+  "steps": [
+    {
+      "title": "a read, the body is cut",
+      "client": { "timeout_s": 1 },
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "redirect": true, "body": "cut" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+    },
+    {
+      "title": "a read, the body never comes",
+      "client": { "timeout_s": 1 },
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "redirect": true, "body": "never" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+    },
+    {
+      "title": "a write, the body is cut",
+      "client": { "timeout_s": 1 },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "redirect": true, "body": "cut" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+    },
+    {
+      "title": "a write, the body never comes",
+      "client": { "timeout_s": 1 },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "redirect": true, "body": "never" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+    },
+    {
+      "title": "a wait, the body is cut",
+      "client": { "timeout_s": 1 },
+      "call": {
+        "op": "asks.wait_for_answer",
+        "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001", "timeout_s": 1 }
+      },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "redirect": true, "body": "cut" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+    },
+    {
+      "title": "a wait, the body never comes",
+      "client": { "timeout_s": 1 },
+      "call": {
+        "op": "asks.wait_for_answer",
+        "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001", "timeout_s": 1 }
+      },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "redirect": true, "body": "never" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+    }
+  ]
+}
