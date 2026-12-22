@@ -1,0 +1,297 @@
+# The Beepy SDK kit
+
+Test material that makes every Beepy SDK behave the same. It is never a dependency of a published package.
+
+The kit plays the API: it starts a small mock server, tells your SDK which call to make, watches every request, and compares the
+result. Your repository adds one small program, the **driver**, that passes calls to your SDK and writes back what it returned.
+The driver judges nothing. This page is all you need to write one.
+
+- [What is in the kit](#what-is-in-the-kit)
+- [Names](#names)
+- [The driver](#the-driver)
+- [Arguments of each op](#arguments-of-each-op)
+- [Writing the answer](#writing-the-answer)
+- [Sleep and clock](#sleep-and-clock)
+- [What the mock checks](#what-the-mock-checks)
+- [Reading a case](#reading-a-case)
+- [Running it](#running-it)
+- [Before you say it works](#before-you-say-it-works)
+
+## What is in the kit
+
+| Path | What |
+|---|---|
+| `contract/public.v1.yaml` | a copy of the published API contract; `SOURCE.json` says where it was read |
+| `interface/interface.json` | every op: its operation in the contract, arguments, return type, and its name in each language |
+| `interface/models.json` | every type and field, the named lists of values, the two reserved names |
+| `interface/left-out.json` | the operations no SDK has a method for, with the reason |
+| `cases/<area>/<id>.json` | one behaviour case per file |
+| `fixtures/<schema>.<state>.json` | whole API answers used by the cases |
+| `webhook/vectors.json` | signed webhook messages, good and bad |
+| `mock/`, `runner/` | the mock API and the program that plays the cases |
+| `checks/` | checks of the kit itself |
+
+## Names
+
+An **op** is the kit's name for one method: `posts.create`, `asks.wait_for_answer`, `webhook.verify`. `interface.json` gives each
+op its public name in every language. `access` is the way to the method, `signature` the way it is written:
+
+```json
+{ "python": { "access": ["posts", "create"], "signature": "posts.create(…)" } }
+```
+
+- **Python and PHP:** the driver finds the method through `access` (`getattr` twice; in PHP the first step is a method call,
+  `$beepy->posts()->create(…)`). So a wrong name in the SDK fails by itself. Never write the names into the driver. The runner
+  starts the driver with `BEEPY_KIT_DIR` set to the kit's folder; read `interface/interface.json` there.
+- **Go and Rust:** the driver has one line per op, and compiles only if the names exist.
+- `approved` is a method of the returned `Ask` and `WaitResult`. `webhook.verify` is a method of `Webhook`, which is made with a
+  secret and no API key.
+
+A method, type or field that is not in `interface/` does not exist. A new one is added here first, never in an SDK.
+The names of the client, its options, its constructors and the errors are not in these files: they come from the design of the SDKs,
+and the driver uses them as your SDK has them.
+
+## The driver
+
+A program that reads one JSON object per line on standard input and writes one JSON object per line on standard output.
+
+- Answer every line with exactly one line, in order, and flush after each.
+- Write nothing else to standard output. Use standard error for anything you want to see.
+- When standard input closes, exit with code 0.
+- Never stop because a call failed: a failed call is an answer too.
+- Answer within 10 seconds.
+
+**First line, `hello`.** Answer with the SDK's name and version, as they are in its `User-Agent` (`beepy-sdk-<sdk>/<version>`: `ts`,
+`python`, `php`, `go`, `rust`), the protocol version, and every op the driver can call:
+
+```json
+{ "cmd": "hello" }
+```
+```json
+{ "sdk": "python", "version": "0.1.0", "protocol": 1, "ops": ["key.get", "key.revoke", "posts.create"] }
+```
+
+**Then one `call` per line:**
+
+```json
+{
+  "cmd": "call",
+  "id": "retry.429-rate-limited-retry-after",
+  "base_url": "http://127.0.0.1:50123",
+  "kit_url": "http://127.0.0.1:50123",
+  "client": { "api_key": "<the case's key>" },
+  "now_ms": 1796271790000,
+  "op": "posts.create",
+  "args": { "body": { "title": "Deploy finished" } }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | give it back unchanged in the answer |
+| `base_url` | the API address for the client. In a case about bad addresses it is the bad one |
+| `kit_url` | where the driver's sleep goes ([below](#sleep-and-clock)); never given to the SDK |
+| `client` | client options. `api_key` is always there. `timeout_s` (seconds), `max_tries`, `user_agent` only when the case sets them; an option that is not there is not passed, so the SDK's own default applies |
+| `now_ms` | the time on the clock when the call starts, Unix milliseconds |
+| `op`, `args` | the method and its arguments |
+
+For each call:
+
+1. Make a **new client** with `api_key`, `base_url`, the options given, the kit's sleep and clock, and an `on_retry` that notes what
+   it hears: the error, the wait, and the number of the next try. An error while making the client is the answer of the call.
+2. Call the one method that `op` names, once.
+3. Write the answer.
+
+An op the driver does not know → `{"id": …, "ok": false, "error": {"type": "driver", "message": "…"}}`. The same for a fault in the
+driver itself. An answer of this type always fails the case.
+
+## Arguments of each op
+
+`args` uses the API's names. `arguments` and `options` of the op in `interface.json` say which can be there:
+
+| In `args` | What to do with it |
+|---|---|
+| `post_id`, `ask_id`, `run`, `channel_id` | the first argument of the method |
+| `body` | the fields of the request. Python: keyword arguments. PHP: one array. Go and Rust: the struct in `type` |
+| `query` | the filters of a list, in the same way. Not there: call without filters (Go: `nil`) |
+| `idempotency_key` | the per-call option. Not there: do not pass one; the SDK makes its own |
+| `timeout_s` | the time limit of a whole wait, in seconds |
+
+Pass on only what is there. A field that is missing in `args` must not reach the SDK as empty text, `0` or `null`. A `0` that is there
+must reach it (`progress: 0`): in Go those fields are pointers, marked `go_type` in `models.json`. In Go and Rust, let an argument the
+struct does not have be a `driver` error, never dropped in silence.
+A value may be one the SDK has no name for, like the priority `critical`: pass it as an open value.
+
+Three ops have arguments of their own:
+
+| Op | `args` |
+|---|---|
+| `request` | `method`, `path`, and when given `query`, `json`, `idempotency_key` |
+| `approved` | `ask` (an ask as the API sends it) **or** `result` (`{"ask": …, "end": …}`), and `question` with `option`, always both or neither. Read the ask with the reader the SDK uses for API answers (it is not public; the driver may reach it), put it in a `WaitResult` for `result`, then call its method. Neither given: call it without arguments, so the SDK's own defaults are tested. No request is made |
+| `webhook.verify` | `secret`, `tolerance_s`, `headers` (hand the names over exactly as written, in whatever case; do not tidy them), `payload` (text; its UTF-8 bytes are the raw body). `now_ms` is the receiver's clock. An error while making the `Webhook` is the answer of the call. No request is made |
+
+## Writing the answer
+
+**The call returned:**
+
+```json
+{
+  "id": "retry.429-rate-limited-retry-after",
+  "ok": true,
+  "result": { "id": "0193f0a9-2222-7aaa-8bbb-000000000001", "title": "Deploy finished" },
+  "replayed": false,
+  "extra_keys": [],
+  "retries": [{ "type": "api", "status": 429, "code": "rate_limited", "wait_s": 2, "next_try": 2 }]
+}
+```
+
+(`result` is shortened here. Write every field the object has.)
+
+- **`result`** is the returned object written back with the **API's names**: `channel_id`, not `ChannelID`; `type`, not `type_`. Write
+  each typed field from the object, never from the raw answer: that is how the kit sees that a field was read. Where an object has an
+  `extra`, put its entries back beside the object's own fields. A field without a value is `null` or left out; the two are equal.
+  `false`, `0`, `""`, `[]` and `{}` are values: write them (in Go, no `omitempty` here).
+
+| The method returns | `result` |
+|---|---|
+| an object | the object |
+| a page | `{"data": […], "next_cursor": …}` |
+| `WaitResult` | `{"ask": …, "end": …}` |
+| `RawResponse` | `{"status": …, "headers": {…}, "json": …}`; the driver writes the header names in lower case |
+| `WebhookEvent` | `{"id": …, "type": …, "timestamp": …, "data": …, "ask": …, "run": …}` |
+| yes or no (`approved`) | `true` or `false` |
+| nothing | `null` |
+
+- **`replayed`** is the object's own `replayed`, which is not part of `result`. Leave it out when the type has none.
+- **`extra_keys`** lists the names in the returned object's own `extra`, in any order (`WaitResult`: those of its ask; a page: those of the
+  page, not of its items), else `[]`. The kit
+  expects `[]` unless the case says otherwise. So a field the contract has and the SDK does not know turns the run red.
+- **`retries`** lists what `on_retry` heard, in order, else `[]`: the error's `type`, with `status` and `code` (`api`) or `reason`
+  (`network`); `wait_s`, the wait in seconds; `next_try`, the number of the next try.
+
+**The call failed:** the same line with `"ok": false` and `error` in place of `result` and `replayed`. `extra_keys` is then about the
+`problem`.
+
+```json
+{
+  "id": "retry.wait-over-10",
+  "ok": false,
+  "error": {
+    "type": "api",
+    "message": "rate_limited",
+    "status": 429,
+    "code": "rate_limited",
+    "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429 },
+    "request_id": "req_a1",
+    "retry_after_s": 11
+  },
+  "extra_keys": [],
+  "retries": []
+}
+```
+
+| `type` | When | Other fields |
+|---|---|---|
+| `api` | the API answered with an error | `status`, `code`, `problem` (written back like a result, or `null`), `request_id`, `retry_after_s` |
+| `network` | no HTTP answer | `url`, `reason` (`timeout`, `redirect`, or the platform's text) |
+| `config` | a bad option or argument, before any request | |
+| `webhook` | the signature check failed | `reason` |
+| `driver` | the driver could not do its work | |
+
+Every error has `message`: the error's text, as a user would see it. **The API key must be nowhere in an answer.** The runner looks for it.
+
+## Sleep and clock
+
+No test waits for real, so the SDK's sleep and clock are replaced through its own hooks, which are not public.
+
+- **Sleep** of `n` seconds: `POST <kit_url>/__kit/sleep` with the JSON body `{"s": n}` (a number, parts of a second allowed) and
+  `Content-Type: application/json`. The answer is `{"now_ms": …}`. Then return; do not sleep for real.
+- **Clock:** `now_ms` of the call, and after each sleep the `now_ms` it answered. Keep it in one variable, and turn it into the unit your
+  SDK's clock uses. Never read the real clock.
+- Send the sleep with a plain HTTP call of the driver, not with the SDK. A sleep that fails is a `driver` error.
+- Time-outs of a request stay real. They are the platform's, and one case tests them with a limit of 0.2 s.
+
+The mock keeps sleeps and requests in one list, so a case can say "request, 2 seconds, the same request again".
+
+## What the mock checks
+
+It listens on `127.0.0.1`, over plain HTTP, and plays one case at a time. Requests must come in the order of the case.
+
+**Each request against the case, in full:**
+- the method, and the path after percent-decoding; where a case gives `raw_path`, also the path exactly as sent;
+- the query as an exact set. The case lists none → there must be none;
+- every header the case lists;
+- the body as JSON, equal in value. The case lists none → there must be no body.
+
+**Every request, whether the case mentions it or not:**
+- `Authorization` is `Bearer` and the case's key, and the key is not in the URL;
+- `User-Agent` holds `beepy-sdk-<sdk>/<version>` as `hello` gave them;
+- `Content-Type` is `application/json` when there is a body, and not there when there is none;
+- `Idempotency-Key` is there exactly when the case lists it;
+- there is no `Cookie`.
+
+A request that does not match, or one too many, gets `400` with the problem code `kit_mismatch`, and the case fails with the
+difference, whatever the driver reports. The case also fails when a request or a sleep is missing at the end, or when the SDK slept
+where the case has no sleep. Sleeps next to each other are added up first; a total of 0 counts as no sleep.
+
+**Results:** a missing key and `null` are equal. Numbers are compared by value. A `fixture` means every field; an object written in the
+case means the fields it lists.
+
+## Reading a case
+
+When a case fails, open its file: it is the whole conversation. The form is in `checks/case.schema.json`.
+
+- `call`: the op and its arguments. `client`: options other than the defaults.
+- `timeline`: each `request` the SDK must send with the answer it gets (`respond`), and the sleeps between them (`sleep_s`, exact or
+  from `min` to `max`).
+- A header is exact text, or `{"match": "<pattern>"}`, `{"capture": "<name>"}` (remember it; may also have a `match`),
+  `{"same": "<name>"}` (the remembered value again), `{"absent": true}`.
+- An answer is a `status` with at most one of `fixture` (with `merge`: fields put over it), `json`, `problem`, `text`; or
+  `{"drop": true}` (the connection closes without an answer); or `{"redirect": true}` (a `302`). `delay_ms` makes it late.
+- `expect`: what the driver must report.
+- A case with `steps` holds several calls. Each is its own `call` line, with the `id` `<case>#1`, `<case>#2` …
+
+A webhook vector is the same idea: `secret`, `tolerance_s`, `now` (Unix seconds), `headers`, `payload`, `expect`. With `steps`, each step
+names only what differs.
+
+## Running it
+
+Copy `templates/scripts/kit` to `scripts/kit`. It reads `kit.lock` (the kit's version and sha256), fetches that release, checks it and
+runs:
+
+```bash
+node .kit/runner/run.mjs --driver "<command>" --coverage coverage.json
+```
+
+With a local copy of the kit, set `BEEPY_KIT_DIR` to its folder before you run `scripts/kit`; nothing is fetched then.
+Never do that in CI. You need Node 22 or newer.
+
+| Language | Driver command |
+|---|---|
+| Python | `python -m kit_driver` |
+| PHP | `php kit/driver.php` |
+| Go | `go run ./internal/kitdriver` |
+| Rust | `cargo run --quiet --example kit_driver` |
+
+`coverage.json` lists **every** op of `interface.json`, and its `built` ops are exactly the `ops` of `hello`:
+
+```json
+{
+  "ops": {
+    "posts.create": { "status": "built" },
+    "posts.list": { "status": "left_out", "reason": "Comes with the next release." }
+  }
+}
+```
+
+A case that needs a left-out op is not played; the run prints it as a warning. Never leave an op out to get a green run.
+
+## Before you say it works
+
+- The driver has no `if` about a single case, and no expected value.
+- `result` comes from the typed object. Take one field out of a model and see a case fail.
+- Break the SDK on purpose (a new idempotency key on each try) and see a case fail.
+- Nothing but answers is on standard output, also when the SDK fails.
+- The driver and its hooks are not in the published package.
+
+A case that looks wrong is a question for the kit. Do not skip it or work around it in an SDK: the other SDKs are held to the same case.
