@@ -229,6 +229,30 @@ test("answers: a fixture with fields over it, a problem, a text, a dropped conne
   assert.deepEqual(mock.end(), []);
 });
 
+test("answers: a redirect whose body is cut, and one whose body never comes", async () => {
+  const answer = (body) => ({ ...get("/v1/key"), respond: { redirect: true, body } });
+  /** The status, how many bytes came, and whether the answer ended by itself; `ms` closes a connection that stays open. */
+  const read = (ms) =>
+    new Promise((resolve, reject) => {
+      const r = httpRequest(`${mock.url}/v1/key`, { headers: GOOD, agent: false }, (a) => {
+        let bytes = 0;
+        const timer = setTimeout(() => resolve({ status: a.statusCode, length: a.headers["content-length"], bytes, open: true }), ms);
+        a.on("data", (part) => (bytes += part.length));
+        a.on("error", () => {});
+        a.on("close", () => {
+          clearTimeout(timer);
+          resolve({ status: a.statusCode, length: a.headers["content-length"], bytes, open: false });
+        });
+      });
+      r.on("error", reject);
+      r.end();
+    });
+  play([answer("cut"), answer("never")]);
+  assert.deepEqual(await read(2_000), { status: 302, length: "100", bytes: 6, open: false });
+  assert.deepEqual(await read(50), { status: 302, length: "100", bytes: 0, open: true });
+  assert.deepEqual(mock.end(), []);
+});
+
 test("it finds a redirect that was followed", async () => {
   play([]);
   assert.equal((await send("GET", "/__kit/redirected")).status, 400);

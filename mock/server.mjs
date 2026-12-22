@@ -7,6 +7,8 @@ import { isDeepStrictEqual } from "node:util";
 /** Sleeps this close are equal, and a sleep this short is none. */
 export const SLEEP_TOLERANCE_S = 0.001;
 const MAX_BODY_BYTES = 1_000_000;
+/** The length a redirect names for a body that is cut or never sent. */
+const NAMED_BYTES = 100;
 
 const show = (value) => (value === undefined ? "nothing" : JSON.stringify(value));
 
@@ -163,6 +165,8 @@ class Play {
   #broken = false;
   findings = [];
   timers = new Set();
+  /** Connections of answers that were begun and never finished. */
+  open = new Set();
 
   constructor({ timeline, apiKey, userAgent, nowMs }) {
     this.#timeline = timeline;
@@ -220,6 +224,7 @@ class Play {
 
   end() {
     for (const timer of this.timers) clearTimeout(timer);
+    for (const socket of this.open) socket.destroy();
     if (!this.#broken) {
       this.#settleSleep();
       for (const [i, entry] of this.#timeline.entries()) {
@@ -249,6 +254,17 @@ export async function startMock({ fixtures = new Map() } = {}) {
   };
   const sendJson = (response, status, value, type = "application/json") =>
     send(response, status, { "content-type": type }, JSON.stringify(value));
+  /** Sends the head of an answer that names a body, then a part of the body and the end, or nothing more. */
+  const sendUnfinished = (response, { status, headers }, body, play) => {
+    const { socket } = response;
+    response.writeHead(status, { ...headers, "content-type": "text/html", "content-length": NAMED_BYTES, connection: "close" });
+    if (body === "cut") {
+      response.write("<html>", () => socket.destroy());
+      return;
+    }
+    response.flushHeaders();
+    play.open.add(socket);
+  };
   const mismatch = (response, detail) =>
     sendJson(response, 400, { title: "The request is not the one of the case.", status: 400, code: "kit_mismatch", detail }, "application/problem+json");
 
@@ -298,6 +314,10 @@ export async function startMock({ fixtures = new Map() } = {}) {
       return;
     }
     const { status, headers, body: text } = answerOf(respond, fixtures, url);
+    if (respond.redirect === true && respond.body !== undefined) {
+      sendUnfinished(response, { status, headers }, respond.body, play);
+      return;
+    }
     if (respond.delay_ms === undefined) {
       send(response, status, headers, text);
       return;

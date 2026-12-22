@@ -247,7 +247,10 @@
       "type": "object",
       "required": ["redirect"],
       "additionalProperties": false,
-      "properties": { "redirect": { "const": true } }
+      "properties": {
+        "redirect": { "const": true },
+        "body": { "description": "The answer names a body, and the connection closes in the middle of it, or stays open without it.", "enum": ["cut", "never"] }
+      }
     },
     "fixture_name": { "type": "string", "pattern": "^[a-z-]+\\.[a-z0-9-]+$" },
     "merge": { "description": "Top-level fields put over the fixture's.", "type": "object", "minProperties": 1 },
