@@ -31,6 +31,10 @@
     "kind": "behaves_differently",
     "what": "The fields of a problem are handed on as they came, and a wait that is no number ends the tries."
   },
+  "errors.wrong-entry": {
+    "kind": "behaves_differently",
+    "what": "An entry of a list or map that is null or of another type is returned as it came, so an answer with approve and null among its options is an answered ask."
+  },
   "errors.wrong-type": {
     "kind": "behaves_differently",
     "what": "A field with another JSON type is returned as it came."
@@ -51,6 +55,7 @@
   "posts.list": { "kind": "not_built", "what": "There is no method that lists posts." },
   "posts.retract": { "kind": "not_built", "what": "There is no method that retracts a post." },
   "request.get": { "kind": "not_built", "what": "There is no raw call with the SDK's own retries; the typed client underneath is another thing." },
+  "request.path-and-method": { "kind": "not_built", "what": "There is no raw call with the SDK's own retries; the typed client underneath is another thing." },
   "request.post": { "kind": "not_built", "what": "There is no raw call with the SDK's own retries; the typed client underneath is another thing." },
   "retry.429-bare-gateway": {
     "kind": "behaves_differently",
@@ -65,6 +70,14 @@
     "what": "There is no method that reads a run. The method that ends one is there, but does not say whether the answer is a replayed one."
   },
   "runs.update": { "kind": "not_built", "what": "There is no method that updates a run; a heartbeat is all there is." },
+  "wait.redirect": {
+    "kind": "behaves_differently",
+    "what": "A redirect in a wait counts as a lost connection: the wait goes on and asks again after 5 seconds."
+  },
+  "wait.retry-after-zero": {
+    "kind": "behaves_differently",
+    "what": "A pending ask with 0 seconds to wait, or less, is read again at once, without a pause."
+  },
   "webhook.valid": { "kind": "not_built", "what": "There is no check of webhook signatures." },
   "webhook.two-signatures-second-matches": { "kind": "not_built", "what": "There is no check of webhook signatures." },
   "webhook.wrong-secret": { "kind": "not_built", "what": "There is no check of webhook signatures." },

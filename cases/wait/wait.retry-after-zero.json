@@ -1,0 +1,24 @@
+{
+  "id": "wait.retry-after-zero",
+  "title": "Pending with 0 seconds to wait, or less: 1 s, never a loop without a pause",
+  "since": "1.0.0",
+  "ops": ["asks.wait_for_answer"],
+  "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.pending", "merge": { "retry_after_s": 0 } }
+    },
+    { "sleep_s": 1 },
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.pending", "merge": { "retry_after_s": -3 } }
+    },
+    { "sleep_s": 1 },
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.answered" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "end": "answered", "ask": { "fixture": "ask.answered" } }, "replayed": false }
+}

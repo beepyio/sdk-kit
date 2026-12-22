@@ -1,0 +1,126 @@
+{
+  "id": "errors.wrong-entry",
+  "title": "An entry of a list or map that is null or of another type is never dropped: the whole answer is refused",
+  "since": "1.0.0",
+  "ops": ["asks.get", "asks.wait_for_answer"],
+  "steps": [
+    {
+      "title": "Approve and null: this can never read as approved",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["approve", null] } },
+                "answered_by": null,
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "notification"
+              }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "the same at the end of a wait",
+      "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["approve", null] } },
+                "answered_by": null,
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "notification"
+              }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "a number among the chosen options",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["approve", 7] } },
+                "answered_by": null,
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "notification"
+              }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "null in place of the answer to one question",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["approve"] }, "window": null },
+                "answered_by": null,
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "notification"
+              }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "null among the questions",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.answered",
+            "merge": { "questions": [{ "key": "confirm" }, null] }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "a number among the tags",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "ask.answered", "merge": { "tags": ["deploy", 7] } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "wait.feature-paused",
+  "title": "A paused feature counts as busy in a wait, like any 5xx: 5 s, then answered",
+  "since": "1.0.0",
+  "ops": ["asks.wait_for_answer"],
+  "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": {
+        "status": 503,
+        "headers": { "retry-after": "60" },
+        "problem": {
+          "code": "feature_paused",
+          "title": "Paused.",
+          "status": 503,
+          "surface": "asks",
+          "scope": "platform"
+        }
+      }
+    },
+    { "sleep_s": 5 },
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.answered" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "end": "answered", "ask": { "fixture": "ask.answered" } }, "replayed": false }
+}

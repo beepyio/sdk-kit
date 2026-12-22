@@ -1,0 +1,119 @@
+{
+  "id": "request.path-and-method",
+  "title": "The raw call takes a path below /v1/ and a method in capitals; anything else is refused before any request",
+  "since": "1.0.0",
+  "ops": ["request"],
+  "steps": [
+    {
+      "title": "a path without /v1/",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a path without its first slash",
+      "call": { "op": "request", "args": { "method": "GET", "path": "v1/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a path that would make the address another host's",
+      "call": { "op": "request", "args": { "method": "GET", "path": "@example.com/v1/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a query in the path",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts?limit=2" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a fragment in the path",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts#top" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a backslash",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts\\..\\key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a space",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts /x" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a line break",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/key\r\nx-other: 1" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a letter outside of ASCII",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts/é" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a segment of two dots",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/../key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a segment of one dot at the end",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts/." } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "two dots, percent-encoded",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/%2e%2e/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "one dot encoded in capitals, one not",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/%2E./key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "no method",
+      "call": { "op": "request", "args": { "method": "", "path": "/v1/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a method in small letters",
+      "call": { "op": "request", "args": { "method": "get", "path": "/v1/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a method with more behind it",
+      "call": { "op": "request", "args": { "method": "GET /v1/posts", "path": "/v1/key" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a path that is encoded already is sent as it is, and dots inside a segment are part of it",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/runs/deploy%3Aapi%2Fv2..4" } },
+      "timeline": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/v1/runs/deploy:api/v2..4",
+            "raw_path": "/v1/runs/deploy%3Aapi%2Fv2..4"
+          },
+          "respond": { "status": 200, "json": { "id": "r1" } }
+        }
+      ],
+      "expect": { "ok": true, "result": { "status": 200, "json": { "id": "r1" } } }
+    }
+  ]
+}
