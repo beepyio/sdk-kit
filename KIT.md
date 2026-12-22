@@ -22,7 +22,7 @@ The driver judges nothing. This page is all you need to write one.
 | Path | What |
 |---|---|
 | `contract/public.v1.yaml` | a copy of the published API contract; `SOURCE.json` says where it was read |
-| `interface/interface.json` | every op: its operation in the contract, arguments, return type, and its name in each language |
+| `interface/interface.json` | the packages, the client, its options, the errors; every op: its operation in the contract, arguments, return type, and its name in each language |
 | `interface/models.json` | every type and field, the named lists of values, the two reserved names |
 | `interface/left-out.json` | the operations no SDK has a method for, with the reason |
 | `cases/<area>/<id>.json` | one behaviour case per file |
@@ -47,9 +47,26 @@ op its public name in every language. `access` is the way to the method, `signat
 - `approved` is a method of the returned `Ask` and `WaitResult`. `webhook.verify` is a method of `Webhook`, which is made with a
   secret and no API key.
 
-A method, type or field that is not in `interface/` does not exist. A new one is added here first, never in an SDK.
-The names of the client, its options, its constructors and the errors are not in these files: they come from the design of the SDKs,
-and the driver uses them as your SDK has them.
+`interface.json` also holds the names around the ops:
+
+| Part | What |
+|---|---|
+| `packages` | the package, and the line that imports it |
+| `client` | the client's type, how to make one, `from_env`, the resources (with their Go and Rust types), every option with its default |
+| `options` | the options of one call |
+| `errors` | the base, and for each `type` of the table in [Writing the answer](#writing-the-answer) the error of your language and its fields |
+| `laravel` | the names of the Laravel package. The kit has no driver for it |
+
+An option or error that is `null` for a language does not exist there. A field has the API's name in Python, PHP and Rust, unless the
+row names another (`errorCode` in PHP, `type_` in Rust).
+
+In `models.json`, `languages` says how each language writes a type. Where a type or field says more, that wins:
+
+- `go_type`, `types`: the exact type of this field in that language.
+- `go_optional`: the type is sent and returned. `plain` = a missing value reads as `""` or `false` in Go, `pointer` = as `nil`.
+- `written`: how a page is written, `Page[Post]` in Go and `Page<Post>` in Rust.
+
+A name that is not in `interface/` does not exist. A new one is added here first, never in an SDK.
 
 ## The driver
 
@@ -157,7 +174,7 @@ Three ops have arguments of their own:
 | an object | the object |
 | a page | `{"data": […], "next_cursor": …}` |
 | `WaitResult` | `{"ask": …, "end": …}` |
-| `RawResponse` | `{"status": …, "headers": {…}, "json": …}`; the driver writes the header names in lower case |
+| `RawResponse` | `{"status": …, "headers": {…}, "json": …}`; the driver writes the header names in lower case. A 2xx with an empty body has `json` none; a 2xx that is not JSON is an `api` error with the code `http_<status>` |
 | `WebhookEvent` | `{"id": …, "type": …, "timestamp": …, "data": …, "ask": …, "run": …}` |
 | yes or no (`approved`) | `true` or `false` |
 | nothing | `null` |

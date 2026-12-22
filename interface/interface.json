@@ -5,6 +5,219 @@
     "go": "every method of the client returns (T, error) or error",
     "rust": "every method of the client is async and returns Result<T, beepy::Error>"
   },
+  "packages": {
+    "ts": { "package": "@beepyio/sdk", "import": "import { createBeepy } from \"@beepyio/sdk\"" },
+    "python": { "package": "beepyio", "import": "from beepyio import Beepy" },
+    "php": { "package": "beepyio/beepy", "import": "use Beepy\\Beepy;" },
+    "laravel": { "package": "beepyio/beepy-laravel", "import": "use Beepy\\Laravel\\Facades\\Beepy;" },
+    "go": { "package": "github.com/beepyio/beepy-go", "import": "import \"github.com/beepyio/beepy-go\"", "name": "beepy" },
+    "rust": { "package": "beepy", "import": "use beepy::Beepy;" }
+  },
+  "client": {
+    "type": { "ts": "Beepy", "python": "Beepy", "php": "Beepy\\Beepy", "go": "*beepy.Client", "rust": "beepy::Beepy" },
+    "make": {
+      "ts": "createBeepy({ apiKey })",
+      "python": "Beepy(api_key)",
+      "php": "new Beepy($apiKey)",
+      "go": "beepy.New(apiKey, opts...) → (*Client, error)",
+      "rust": "Beepy::new(api_key)? or Beepy::builder(api_key)…build()?"
+    },
+    "from_env": {
+      "reads": { "api_key": "BEEPY_API_KEY", "base_url": "BEEPY_API_URL" },
+      "note": "the only place where an SDK reads the environment; the constructor never does",
+      "ts": null,
+      "python": "Beepy.from_env()",
+      "php": "Beepy::fromEnv()",
+      "go": "beepy.NewFromEnv(opts...)",
+      "rust": "Beepy::from_env()?"
+    },
+    "resources": [
+      { "name": "key", "ts": "key", "python": "key", "php": "key()", "go": "Key", "go_type": "KeyService", "rust": "key()", "rust_type": "beepy::resources::Key" },
+      { "name": "posts", "ts": "posts", "python": "posts", "php": "posts()", "go": "Posts", "go_type": "PostsService", "rust": "posts()", "rust_type": "beepy::resources::Posts" },
+      { "name": "asks", "ts": "asks", "python": "asks", "php": "asks()", "go": "Asks", "go_type": "AsksService", "rust": "asks()", "rust_type": "beepy::resources::Asks" },
+      { "name": "runs", "ts": "runs", "python": "runs", "php": "runs()", "go": "Runs", "go_type": "RunsService", "rust": "runs()", "rust_type": "beepy::resources::Runs" },
+      { "name": "channels", "ts": "channels", "python": "channels", "php": "channels()", "go": "Channels", "go_type": "ChannelsService", "rust": "channels()", "rust_type": "beepy::resources::Channels" }
+    ],
+    "options": [
+      {
+        "name": "api_key",
+        "meaning": "the API key",
+        "required": true,
+        "ts": "apiKey",
+        "python": "api_key (first argument)",
+        "php": "$apiKey (first argument)",
+        "go": "first argument",
+        "rust": "first argument"
+      },
+      {
+        "name": "base_url",
+        "meaning": "the API address",
+        "default": "https://api.beepy.io",
+        "ts": "baseUrl",
+        "python": "base_url=",
+        "php": "baseUrl:",
+        "go": "WithBaseURL(string)",
+        "rust": ".base_url(&str)"
+      },
+      {
+        "name": "timeout",
+        "meaning": "time limit of one call; the wait call has its own of 35 s",
+        "default_s": 15,
+        "ts": "timeoutMs (milliseconds)",
+        "python": "timeout= (seconds, float)",
+        "php": "timeout: (seconds, float)",
+        "go": "WithTimeout(time.Duration)",
+        "rust": ".timeout(Duration)"
+      },
+      {
+        "name": "max_tries",
+        "meaning": "tries of one call in all",
+        "default": 3,
+        "ts": "maxTries",
+        "python": "max_tries=",
+        "php": "maxTries:",
+        "go": "WithMaxTries(int)",
+        "rust": ".max_tries(u32)"
+      },
+      {
+        "name": "user_agent",
+        "meaning": "a product token in front of the SDK's own",
+        "default": null,
+        "ts": "userAgent",
+        "python": "user_agent=",
+        "php": "userAgent:",
+        "go": "WithUserAgent(string)",
+        "rust": ".user_agent(&str)"
+      },
+      {
+        "name": "on_retry",
+        "meaning": "hears each retry before its wait: the error, the wait, the number of the next try",
+        "default": null,
+        "ts": "onRetry(error, waitS, nextTry)",
+        "python": "on_retry= called with (error, wait_s, next_try)",
+        "php": "onRetry: called with ($error, $waitS, $nextTry)",
+        "go": "WithOnRetry(func(err error, wait time.Duration, nextTry int))",
+        "rust": ".on_retry(Fn(&Error, Duration, u32))"
+      },
+      {
+        "name": "http_client",
+        "meaning": "an HTTP client of the caller",
+        "default": "the platform's",
+        "ts": "fetch",
+        "python": null,
+        "php": null,
+        "go": "WithHTTPClient(*http.Client)",
+        "rust": null
+      }
+    ]
+  },
+  "errors": {
+    "base": { "ts": "Error", "python": "BeepyError", "php": "Beepy\\Exception\\BeepyException (interface)", "go": "error", "rust": "beepy::Error (#[non_exhaustive])" },
+    "types": [
+      {
+        "type": "api",
+        "meaning": "the API answered with an error; the message is the code",
+        "ts": "BeepyApiError",
+        "python": "BeepyApiError",
+        "php": "Beepy\\Exception\\ApiException",
+        "go": "*beepy.APIError",
+        "rust": "Error::Api(ApiError)",
+        "fields": [
+          { "name": "status", "type": "integer", "optional": false, "go": "Status", "note": "the HTTP status" },
+          {
+            "name": "code",
+            "type": "string",
+            "optional": false,
+            "php": "errorCode",
+            "go": "Code",
+            "note": "the problem's code, or http_<status> when the answer had no problem; in PHP getCode() gives the HTTP status"
+          },
+          { "name": "problem", "type": "Problem", "optional": true, "go": "Problem" },
+          { "name": "request_id", "type": "string", "optional": true, "ts": "requestId", "go": "RequestID" },
+          { "name": "retry_after_s", "type": "integer", "optional": true, "ts": "retryAfterS", "go": "RetryAfterS" }
+        ]
+      },
+      {
+        "type": "network",
+        "meaning": "no HTTP answer",
+        "ts": "BeepyNetworkError",
+        "python": "BeepyNetworkError",
+        "php": "Beepy\\Exception\\NetworkException",
+        "go": "*beepy.NetworkError",
+        "rust": "Error::Network(NetworkError)",
+        "fields": [
+          { "name": "url", "type": "string", "optional": false, "go": "URL", "note": "scheme and host of the API address only" },
+          {
+            "name": "reason",
+            "type": "string",
+            "optional": false,
+            "go": "Reason",
+            "values": ["timeout", "redirect"],
+            "note": "else the platform's short code or message; never a header value"
+          }
+        ]
+      },
+      {
+        "type": "config",
+        "meaning": "a bad option or argument, before any request; the message names the option and never quotes a key",
+        "ts": "TypeError",
+        "python": "BeepyConfigError (also a ValueError)",
+        "php": "Beepy\\Exception\\ConfigException (an \\InvalidArgumentException)",
+        "go": "*beepy.ConfigError",
+        "rust": "Error::Config(ConfigError)",
+        "fields": []
+      },
+      {
+        "type": "webhook",
+        "meaning": "the webhook check failed",
+        "ts": null,
+        "python": "BeepyWebhookError",
+        "php": "Beepy\\Exception\\WebhookException",
+        "go": "*beepy.WebhookError",
+        "rust": "Error::Webhook(WebhookError)",
+        "fields": [
+          {
+            "name": "reason",
+            "type": "string",
+            "optional": false,
+            "go": "Reason",
+            "values": ["missing_header", "bad_timestamp", "timestamp_out_of_tolerance", "no_matching_signature", "bad_secret", "bad_payload"]
+          }
+        ]
+      }
+    ]
+  },
+  "laravel": {
+    "kit_driver": false,
+    "note": "a package on top of the PHP SDK; the kit has no driver for it, only its names",
+    "config": {
+      "file": "config/beepy.php",
+      "publish_tag": "beepy-config",
+      "keys": [
+        { "name": "api_key", "env": "BEEPY_API_KEY" },
+        { "name": "base_url", "env": "BEEPY_API_URL" },
+        { "name": "timeout" },
+        { "name": "max_tries" },
+        { "name": "channel_id", "env": "BEEPY_CHANNEL" },
+        { "name": "webhook_secret", "env": "BEEPY_WEBHOOK_SECRET" },
+        { "name": "webhook_tolerance", "default": 300 }
+      ]
+    },
+    "classes": [
+      { "name": "Beepy\\Laravel\\BeepyServiceProvider", "what": "found by package discovery; binds one Beepy\\Beepy and one Beepy\\Webhook from the config; a missing key fails on first use, not at boot" },
+      { "name": "Beepy\\Laravel\\Facades\\Beepy", "alias": "Beepy", "methods": ["posts", "asks", "runs", "channels", "key", "request"] },
+      { "name": "Beepy\\Laravel\\BeepyChannel", "driver": "beepy", "what": "a notification names it in via() and defines toBeepy($notifiable), which returns a BeepyMessage or an array" },
+      {
+        "name": "Beepy\\Laravel\\BeepyMessage",
+        "make": "BeepyMessage::create($title)",
+        "methods": ["text", "channel", "priority", "url", "links", "event", "tags", "tone", "collapseKey", "expiresIn", "body", "bodyType", "language", "idempotencyKey", "toArray"]
+      },
+      { "name": "Beepy\\Laravel\\Http\\Middleware\\VerifyWebhook", "alias": "beepy.webhook", "what": "400 without detail when the check fails; the event is $request->attributes->get('beepy_event')" }
+    ],
+    "post_goes_to": ["BeepyMessage::channel()", "$notifiable->routeNotificationFor('beepy')", "config('beepy.channel_id')", "nothing sent: the key's default channel"],
+    "idempotency_key": "the message's own, else the id of the notification",
+    "user_agent": "beepy-laravel/<version> beepy-sdk-php/<version> php/<major.minor>"
+  },
   "options": {
     "idempotency_key": { "python": "idempotency_key=", "php": "idempotencyKey:", "go": "WithIdempotencyKey(string)", "rust": ".idempotency_key(…) on the request struct" },
     "timeout": {
@@ -500,12 +713,12 @@
       "arguments": [
         { "name": "method", "in": "call", "type": "string", "required": true },
         { "name": "path", "in": "call", "type": "string", "required": true },
-        { "name": "query", "in": "call", "type": "map<any>", "required": false },
-        { "name": "json", "in": "call", "type": "any", "required": false },
+        { "name": "query", "in": "call", "type": "map<any>", "required": false, "types": { "python": "dict", "php": "array" } },
+        { "name": "json", "in": "call", "type": "any", "required": false, "types": { "python": "Any", "php": "mixed" } },
         { "name": "idempotency_key", "in": "call", "type": "string", "required": false }
       ],
       "options": [],
-      "note": "path is written from /v1/",
+      "note": "path is written from /v1/; a 2xx with an empty body gives json none, a 2xx that is not JSON is the api error http_<status>; the types of Go and Rust are at RawRequest and RawResponse in models.json",
       "returns": { "type": "RawResponse" },
       "names": {
         "ts": { "access": ["client"], "signature": "client.GET(…) …" },
@@ -539,7 +752,14 @@
       "on": ["Webhook"],
       "constructor": [
         { "name": "secret", "in": "call", "type": "string", "required": true },
-        { "name": "tolerance", "in": "call", "type": "seconds", "required": false, "default": 300 }
+        {
+          "name": "tolerance",
+          "in": "call",
+          "type": "seconds",
+          "required": false,
+          "default": 300,
+          "names": { "python": "Webhook(secret, tolerance=300)", "php": "new Webhook($secret, tolerance: 300)", "go": "NewWebhook(secret, WithTolerance(time.Duration))", "rust": "Webhook::new(secret)?.tolerance(Duration)" }
+        }
       ],
       "arguments": [
         { "name": "payload", "in": "call", "type": "raw body", "required": true },

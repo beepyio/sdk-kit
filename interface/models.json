@@ -28,7 +28,7 @@
     "go": {
       "types_in": "beepy",
       "shape": "struct, returned by pointer; the JSON tag is the API name",
-      "missing": "pointer, nil slice or nil map",
+      "missing": "pointer, nil slice or nil map; a plain value in the types with \"go_optional\": \"plain\" (missing reads as \"\" or false)",
       "text": "string",
       "integer": "int",
       "boolean": "bool",
@@ -36,7 +36,7 @@
       "map<any>": "map[string]any",
       "list_of_values": "named string type with constants for the lists below, else string",
       "extra": "Extra map[string]json.RawMessage",
-      "field_capitals": ["id", "url", "api", "ip"],
+      "capitals": ["id", "url", "api", "ip", "json", "xml", "csv", "ndjson"],
       "helper": "Ptr"
     },
     "rust": {
@@ -200,6 +200,7 @@
     {
       "name": "AskQuestion",
       "contract": "AskQuestion",
+      "go_optional": "plain",
       "fields": [
         { "name": "key", "type": "string", "optional": false, "go": "Key", "rust": "key" },
         { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" },
@@ -211,6 +212,7 @@
     {
       "name": "AskOption",
       "contract": "AskOption",
+      "go_optional": "plain",
       "fields": [
         { "name": "key", "type": "string", "optional": false, "go": "Key", "rust": "key" },
         { "name": "label", "type": "string", "optional": false, "go": "Label", "rust": "label" },
@@ -232,6 +234,7 @@
     {
       "name": "AnswerValue",
       "contract": ["AskAnswer.answers.*", "TestOutcome.answers.*"],
+      "go_optional": "pointer",
       "fields": [
         { "name": "options", "type": "string[]", "optional": true, "go": "Options", "rust": "options" },
         { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" }
@@ -424,6 +427,7 @@
     {
       "name": "Page",
       "contract": ["PostPage", "AskPage", "ChannelPage"],
+      "written": { "go": "Page[Post]", "rust": "Page<Post>" },
       "extra": true,
       "full_fixture": "post-page.full",
       "fields": [
@@ -574,8 +578,15 @@
       {
         "name": "RawRequest",
         "fields": [
-          { "name": "query", "type": "map<any>", "required": false, "go": "Query", "rust": "query" },
-          { "name": "json", "type": "any", "required": false, "go": "Json", "rust": "json" },
+          {
+            "name": "query",
+            "type": "map<any>",
+            "required": false,
+            "go": "Query",
+            "rust": "query",
+            "types": { "go": "url.Values", "rust": "Vec<(String, String)>" }
+          },
+          { "name": "json", "type": "any", "required": false, "go": "JSON", "rust": "json", "types": { "go": "any", "rust": "serde_json::Value" } },
           { "name": "idempotency_key", "type": "string", "required": false, "go": "IdempotencyKey", "rust": "idempotency_key" }
         ]
       }
@@ -596,8 +607,22 @@
       "languages": ["python", "php", "go", "rust"],
       "fields": [
         { "name": "status", "type": "integer", "optional": false, "go": "Status", "rust": "status" },
-        { "name": "headers", "type": "map<string>", "optional": false, "go": "Headers", "rust": "headers" },
-        { "name": "json", "type": "any", "optional": true, "go": "Json", "rust": "json" }
+        {
+          "name": "headers",
+          "type": "map<string>",
+          "optional": false,
+          "go": "Headers",
+          "rust": "headers",
+          "types": { "python": "dict", "php": "array", "go": "http.Header", "rust": "Vec<(String, String)>" }
+        },
+        {
+          "name": "json",
+          "type": "any",
+          "optional": true,
+          "go": "JSON",
+          "rust": "json",
+          "types": { "python": "Any", "php": "mixed", "go": "any", "rust": "serde_json::Value" }
+        }
       ]
     },
     { "name": "Webhook", "languages": ["python", "php", "go", "rust"], "fields": [] },
@@ -709,7 +734,7 @@
       "name": "ChannelType",
       "contract": "ChannelType",
       "values": [
-        { "value": "api", "go": "ChannelTypeApi", "rust": "Api" },
+        { "value": "api", "go": "ChannelTypeAPI", "rust": "Api" },
         { "value": "webhook", "go": "ChannelTypeWebhook", "rust": "Webhook" },
         { "value": "form", "go": "ChannelTypeForm", "rust": "Form" },
         { "value": "email", "go": "ChannelTypeEmail", "rust": "Email" },

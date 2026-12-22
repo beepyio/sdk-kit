@@ -3,11 +3,12 @@
 // Compares interface.json, left-out.json and models.json with the contract and with the naming rules, so a name or a
 // field that is wrong in the kit is found here and not in five SDKs.
 import { isDeepStrictEqual } from "node:util";
+import { clientFindings, goClientNames } from "./client-names.mjs";
+import { capital, goName } from "./go-name.mjs";
 
 const LANGUAGES = ["ts", "python", "php", "go", "rust"];
 const WRITE_KEY = "Idempotency-Key";
 
-const capital = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);
 const sameSet = (a, b) => isDeepStrictEqual([...a].sort(), [...b].sort());
 const difference = (have, want) => {
   const missing = want.filter((x) => !have.includes(x));
@@ -17,15 +18,10 @@ const difference = (have, want) => {
     .join("; ");
 };
 
-/** `channel_id` → `ChannelID`: each part starts with a capital, the listed parts are all capitals. */
-export function goName(field, capitals) {
-  return field.split("_").map((p) => (capitals.includes(p) ? p.toUpperCase() : capital(p))).join("");
-}
-
 function modelFindings(kit) {
   const { contract, models } = kit;
   const found = [];
-  const { field_capitals: capitals } = models.languages.go;
+  const { capitals } = models.languages.go;
   const renames = models.languages.rust.field_renames;
   const places = (type) => [type.contract ?? []].flat();
 
@@ -121,7 +117,28 @@ function modelFindings(kit) {
     }
   }
 
-  const goNames = [...types.map((t) => t.name), ...models.lists.map((l) => l.name)];
+  // A type that is sent and returned is one struct in Go, so it says how a missing value reads there.
+  const typeNamed = (text) => models.returned.find((t) => t.name === text.replace(/^map<(.+)>$/, "$1").replace("[]", ""));
+  const alsoSent = new Set();
+  const follow = (fields) => {
+    for (const field of fields) {
+      const type = typeNamed(field.type);
+      if (type === undefined || alsoSent.has(type)) continue;
+      alsoSent.add(type);
+      follow(type.fields);
+    }
+  };
+  for (const type of models.request.types) follow(type.fields);
+  for (const type of models.returned) {
+    const allowed = alsoSent.has(type) ? ["plain", "pointer"] : [undefined];
+    if (!allowed.includes(type.go_optional)) {
+      found.push(`models.json ${type.name}: go_optional is ${type.go_optional}, it is ${alsoSent.has(type) ? "sent too, so plain or pointer" : "never sent, so not given"}`);
+    }
+  }
+  const { written } = models.returned.find((t) => t.name === "Page") ?? {};
+  if (written?.go !== "Page[Post]" || written.rust !== "Page<Post>") found.push("models.json Page: does not say how it is written in go and rust");
+
+  const goNames = [...types.map((t) => t.name), ...models.lists.map((l) => l.name), ...goClientNames(kit.interface)];
   for (const list of models.lists) {
     if (list.contract !== null) {
       const values = contract.onlyForm(contract.schemaAt(list.contract)).enum;
@@ -130,8 +147,7 @@ function modelFindings(kit) {
     }
     for (const { value, go, rust } of list.values) {
       const plain = value.split("_").map(capital).join("");
-      const allowed = list.name === "BodyType" ? [list.name + plain, list.name + value.toUpperCase()] : [list.name + plain];
-      if (!allowed.includes(go)) found.push(`models.json list ${list.name}: go constant ${go} for "${value}"`);
+      if (go !== list.name + goName(value, capitals)) found.push(`models.json list ${list.name}: go constant ${go} for "${value}"`);
       if (rust !== plain) found.push(`models.json list ${list.name}: rust variant ${rust} for "${value}"`);
       goNames.push(go);
     }
@@ -224,7 +240,7 @@ function operationFindings(kit) {
   return found;
 }
 
-/** Everything in the three names files that does not fit the contract or the naming rules. */
+/** Everything in the three names files that does not fit the contract, the naming rules or each other. */
 export function nameFindings(kit) {
-  return [...modelFindings(kit), ...operationFindings(kit)];
+  return [...modelFindings(kit), ...operationFindings(kit), ...clientFindings(kit)];
 }
