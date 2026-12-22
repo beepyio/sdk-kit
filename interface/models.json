@@ -1,0 +1,741 @@
+{
+  "languages": {
+    "python": {
+      "types_in": "beepyio",
+      "shape": "frozen dataclass",
+      "missing": "None",
+      "text": "str",
+      "integer": "int",
+      "boolean": "bool",
+      "any": "str, dict or list",
+      "map<any>": "dict",
+      "list_of_values": "str",
+      "extra": "dict"
+    },
+    "php": {
+      "types_in": "Beepy\\Model",
+      "ours_in": "Beepy",
+      "shape": "final readonly class, public properties",
+      "missing": "null",
+      "text": "string",
+      "integer": "int",
+      "boolean": "bool",
+      "any": "string or array",
+      "map<any>": "array",
+      "list_of_values": "string",
+      "extra": "array"
+    },
+    "go": {
+      "types_in": "beepy",
+      "shape": "struct, returned by pointer; the JSON tag is the API name",
+      "missing": "pointer, nil slice or nil map",
+      "text": "string",
+      "integer": "int",
+      "boolean": "bool",
+      "any": "any",
+      "map<any>": "map[string]any",
+      "list_of_values": "named string type with constants for the lists below, else string",
+      "extra": "Extra map[string]json.RawMessage",
+      "field_capitals": ["id", "url", "api", "ip"],
+      "helper": "Ptr"
+    },
+    "rust": {
+      "types_in": "beepy",
+      "shape": "#[non_exhaustive] struct, public fields",
+      "missing": "Option<T>",
+      "text": "String",
+      "integer": "i64",
+      "boolean": "bool",
+      "any": "serde_json::Value",
+      "map<any>": "serde_json::Map",
+      "list_of_values": "#[non_exhaustive] enum with Unknown(String) and as_str() for the lists below, else String",
+      "extra": "extra: serde_json::Map<String, Value>",
+      "field_renames": { "type": "type_", "ref": "ref_" }
+    }
+  },
+  "returned": [
+    {
+      "name": "Post",
+      "contract": "Post",
+      "extra": true,
+      "full_fixture": "post.full",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "channel_id", "type": "string", "optional": true, "go": "ChannelID", "rust": "channel_id" },
+        { "name": "connection_id", "type": "string", "optional": true, "go": "ConnectionID", "rust": "connection_id" },
+        { "name": "is_test", "type": "boolean", "optional": true, "go": "IsTest", "rust": "is_test" },
+        { "name": "dry_run", "type": "boolean", "optional": true, "go": "DryRun", "rust": "dry_run" },
+        { "name": "sender", "type": "Sender", "optional": false, "go": "Sender", "rust": "sender" },
+        { "name": "title", "type": "string", "optional": false, "go": "Title", "rust": "title" },
+        { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" },
+        { "name": "priority", "type": "Priority", "optional": false, "go": "Priority", "rust": "priority" },
+        { "name": "url", "type": "string", "optional": true, "go": "URL", "rust": "url" },
+        { "name": "links", "type": "PostLink[]", "optional": false, "go": "Links", "rust": "links" },
+        { "name": "event", "type": "string", "optional": true, "go": "Event", "rust": "event" },
+        { "name": "tags", "type": "string[]", "optional": false, "go": "Tags", "rust": "tags" },
+        { "name": "tone", "type": "Tone", "optional": false, "go": "Tone", "rust": "tone" },
+        { "name": "collapse_key", "type": "string", "optional": true, "go": "CollapseKey", "rust": "collapse_key" },
+        { "name": "revision", "type": "integer", "optional": false, "go": "Revision", "rust": "revision" },
+        { "name": "body_summary", "type": "BodySummary", "optional": true, "go": "BodySummary", "rust": "body_summary" },
+        { "name": "status", "type": "PostStatus", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "resolved_at", "type": "string", "optional": true, "go": "ResolvedAt", "rust": "resolved_at" },
+        { "name": "resolved_by", "type": "Sender", "optional": true, "go": "ResolvedBy", "rust": "resolved_by" },
+        { "name": "ask_id", "type": "string", "optional": true, "go": "AskID", "rust": "ask_id" },
+        { "name": "run_id", "type": "string", "optional": true, "go": "RunID", "rust": "run_id" },
+        { "name": "expires_at", "type": "string", "optional": false, "go": "ExpiresAt", "rust": "expires_at" },
+        { "name": "created_at", "type": "string", "optional": false, "go": "CreatedAt", "rust": "created_at" },
+        { "name": "updated_at", "type": "string", "optional": false, "go": "UpdatedAt", "rust": "updated_at" }
+      ]
+    },
+    {
+      "name": "PostWriteResult",
+      "contract": "PostWriteResult",
+      "extra": true,
+      "replayed": true,
+      "full_fixture": "post-write-result.full",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "channel_id", "type": "string", "optional": true, "go": "ChannelID", "rust": "channel_id" },
+        { "name": "connection_id", "type": "string", "optional": true, "go": "ConnectionID", "rust": "connection_id" },
+        { "name": "is_test", "type": "boolean", "optional": true, "go": "IsTest", "rust": "is_test" },
+        { "name": "dry_run", "type": "boolean", "optional": true, "go": "DryRun", "rust": "dry_run" },
+        { "name": "sender", "type": "Sender", "optional": false, "go": "Sender", "rust": "sender" },
+        { "name": "title", "type": "string", "optional": false, "go": "Title", "rust": "title" },
+        { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" },
+        { "name": "priority", "type": "Priority", "optional": false, "go": "Priority", "rust": "priority" },
+        { "name": "url", "type": "string", "optional": true, "go": "URL", "rust": "url" },
+        { "name": "links", "type": "PostLink[]", "optional": false, "go": "Links", "rust": "links" },
+        { "name": "event", "type": "string", "optional": true, "go": "Event", "rust": "event" },
+        { "name": "tags", "type": "string[]", "optional": false, "go": "Tags", "rust": "tags" },
+        { "name": "tone", "type": "Tone", "optional": false, "go": "Tone", "rust": "tone" },
+        { "name": "collapse_key", "type": "string", "optional": true, "go": "CollapseKey", "rust": "collapse_key" },
+        { "name": "revision", "type": "integer", "optional": false, "go": "Revision", "rust": "revision" },
+        { "name": "body_summary", "type": "BodySummary", "optional": true, "go": "BodySummary", "rust": "body_summary" },
+        { "name": "status", "type": "PostStatus", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "resolved_at", "type": "string", "optional": true, "go": "ResolvedAt", "rust": "resolved_at" },
+        { "name": "resolved_by", "type": "Sender", "optional": true, "go": "ResolvedBy", "rust": "resolved_by" },
+        { "name": "ask_id", "type": "string", "optional": true, "go": "AskID", "rust": "ask_id" },
+        { "name": "run_id", "type": "string", "optional": true, "go": "RunID", "rust": "run_id" },
+        { "name": "expires_at", "type": "string", "optional": false, "go": "ExpiresAt", "rust": "expires_at" },
+        { "name": "created_at", "type": "string", "optional": false, "go": "CreatedAt", "rust": "created_at" },
+        { "name": "updated_at", "type": "string", "optional": false, "go": "UpdatedAt", "rust": "updated_at" },
+        { "name": "outcome", "type": "string", "optional": false, "go": "Outcome", "rust": "outcome" },
+        { "name": "priority_applied", "type": "Priority", "optional": true, "go": "PriorityApplied", "rust": "priority_applied" },
+        { "name": "ignored_tags", "type": "IgnoredTag[]", "optional": false, "go": "IgnoredTags", "rust": "ignored_tags" }
+      ]
+    },
+    {
+      "name": "PostLink",
+      "contract": "PostLink",
+      "fields": [
+        { "name": "url", "type": "string", "optional": false, "go": "URL", "rust": "url" },
+        { "name": "host", "type": "string", "optional": false, "go": "Host", "rust": "host" },
+        { "name": "label", "type": "string", "optional": true, "go": "Label", "rust": "label" },
+        { "name": "kind", "type": "string", "optional": false, "go": "Kind", "rust": "kind" },
+        { "name": "file_name", "type": "string", "optional": true, "go": "FileName", "rust": "file_name" }
+      ]
+    },
+    {
+      "name": "Sender",
+      "contract": "Sender",
+      "fields": [
+        { "name": "type", "type": "string", "optional": false, "go": "Type", "rust": "type_" },
+        { "name": "id", "type": "string", "optional": true, "go": "ID", "rust": "id" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" }
+      ]
+    },
+    {
+      "name": "BodySummary",
+      "contract": "BodySummary",
+      "fields": [
+        { "name": "type", "type": "BodyType", "optional": false, "go": "Type", "rust": "type_" },
+        { "name": "keys", "type": "integer", "optional": true, "go": "Keys", "rust": "keys" },
+        { "name": "lines", "type": "integer", "optional": true, "go": "Lines", "rust": "lines" },
+        { "name": "rows", "type": "integer", "optional": true, "go": "Rows", "rust": "rows" },
+        { "name": "bytes", "type": "integer", "optional": false, "go": "Bytes", "rust": "bytes" },
+        { "name": "invalid", "type": "boolean", "optional": true, "go": "Invalid", "rust": "invalid" },
+        { "name": "language", "type": "string", "optional": true, "go": "Language", "rust": "language" }
+      ]
+    },
+    {
+      "name": "IgnoredTag",
+      "contract": "IgnoredTag",
+      "fields": [
+        { "name": "tag", "type": "string", "optional": true, "go": "Tag", "rust": "tag" },
+        { "name": "reason", "type": "string", "optional": false, "go": "Reason", "rust": "reason" }
+      ]
+    },
+    {
+      "name": "Ask",
+      "contract": "Ask",
+      "extra": true,
+      "replayed": true,
+      "full_fixture": "ask.full",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "post_id", "type": "string", "optional": false, "go": "PostID", "rust": "post_id" },
+        { "name": "channel_id", "type": "string", "optional": true, "go": "ChannelID", "rust": "channel_id" },
+        { "name": "connection_id", "type": "string", "optional": true, "go": "ConnectionID", "rust": "connection_id" },
+        { "name": "dry_run", "type": "boolean", "optional": true, "go": "DryRun", "rust": "dry_run" },
+        { "name": "kind", "type": "string", "optional": false, "go": "Kind", "rust": "kind" },
+        { "name": "title", "type": "string", "optional": false, "go": "Title", "rust": "title" },
+        { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" },
+        { "name": "questions", "type": "AskQuestion[]", "optional": false, "go": "Questions", "rust": "questions" },
+        { "name": "ref", "type": "string", "optional": true, "go": "Ref", "rust": "ref_" },
+        { "name": "metadata", "type": "map<any>", "optional": true, "go": "Metadata", "rust": "metadata" },
+        { "name": "tags", "type": "string[]", "optional": false, "go": "Tags", "rust": "tags" },
+        { "name": "tone", "type": "Tone", "optional": false, "go": "Tone", "rust": "tone" },
+        { "name": "ignored_tags", "type": "IgnoredTag[]", "optional": true, "go": "IgnoredTags", "rust": "ignored_tags" },
+        { "name": "callback_endpoint_id", "type": "string", "optional": true, "go": "CallbackEndpointID", "rust": "callback_endpoint_id" },
+        { "name": "status", "type": "AskStatus", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "expires_at", "type": "string", "optional": false, "go": "ExpiresAt", "rust": "expires_at" },
+        { "name": "answer", "type": "AskAnswer", "optional": true, "go": "Answer", "rust": "answer" },
+        { "name": "cancelled_at", "type": "string", "optional": true, "go": "CancelledAt", "rust": "cancelled_at" },
+        { "name": "cancelled_by", "type": "string", "optional": true, "go": "CancelledBy", "rust": "cancelled_by" },
+        { "name": "escalation", "type": "AskEscalation", "optional": true, "go": "Escalation", "rust": "escalation" },
+        { "name": "created_at", "type": "string", "optional": false, "go": "CreatedAt", "rust": "created_at" },
+        { "name": "retry_after_s", "type": "integer", "optional": true, "go": "RetryAfterS", "rust": "retry_after_s" }
+      ]
+    },
+    {
+      "name": "AskQuestion",
+      "contract": "AskQuestion",
+      "fields": [
+        { "name": "key", "type": "string", "optional": false, "go": "Key", "rust": "key" },
+        { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" },
+        { "name": "options", "type": "AskOption[]", "optional": true, "go": "Options", "rust": "options" },
+        { "name": "multi", "type": "boolean", "optional": true, "go": "Multi", "rust": "multi" },
+        { "name": "allow_text", "type": "boolean", "optional": true, "go": "AllowText", "rust": "allow_text" }
+      ]
+    },
+    {
+      "name": "AskOption",
+      "contract": "AskOption",
+      "fields": [
+        { "name": "key", "type": "string", "optional": false, "go": "Key", "rust": "key" },
+        { "name": "label", "type": "string", "optional": false, "go": "Label", "rust": "label" },
+        { "name": "description", "type": "string", "optional": true, "go": "Description", "rust": "description" },
+        { "name": "recommended", "type": "boolean", "optional": true, "go": "Recommended", "rust": "recommended" }
+      ]
+    },
+    {
+      "name": "AskAnswer",
+      "contract": "AskAnswer",
+      "fields": [
+        { "name": "answers", "type": "map<AnswerValue>", "optional": false, "go": "Answers", "rust": "answers" },
+        { "name": "answered_by", "type": "PersonName", "optional": true, "go": "AnsweredBy", "rust": "answered_by" },
+        { "name": "answered_at", "type": "string", "optional": false, "go": "AnsweredAt", "rust": "answered_at" },
+        { "name": "answered_as", "type": "string", "optional": true, "go": "AnsweredAs", "rust": "answered_as" },
+        { "name": "source", "type": "string", "optional": true, "go": "Source", "rust": "source" }
+      ]
+    },
+    {
+      "name": "AnswerValue",
+      "contract": ["AskAnswer.answers.*", "TestOutcome.answers.*"],
+      "fields": [
+        { "name": "options", "type": "string[]", "optional": true, "go": "Options", "rust": "options" },
+        { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" }
+      ]
+    },
+    {
+      "name": "AskEscalation",
+      "contract": "AskEscalation",
+      "fields": [
+        { "name": "step", "type": "string", "optional": false, "go": "Step", "rust": "step" },
+        { "name": "escalated_at", "type": "string", "optional": true, "go": "EscalatedAt", "rust": "escalated_at" },
+        { "name": "stand_in_notified_at", "type": "string", "optional": true, "go": "StandInNotifiedAt", "rust": "stand_in_notified_at" },
+        { "name": "stand_in_skipped_reason", "type": "string", "optional": true, "go": "StandInSkippedReason", "rust": "stand_in_skipped_reason" }
+      ]
+    },
+    {
+      "name": "PersonName",
+      "contract": "PersonName",
+      "fields": [
+        { "name": "user_id", "type": "string", "optional": true, "go": "UserID", "rust": "user_id" },
+        { "name": "first_name", "type": "string", "optional": false, "go": "FirstName", "rust": "first_name" },
+        { "name": "last_name", "type": "string", "optional": false, "go": "LastName", "rust": "last_name" }
+      ]
+    },
+    {
+      "name": "Run",
+      "contract": "Run",
+      "extra": true,
+      "replayed": true,
+      "full_fixture": "run.full",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "post_id", "type": "string", "optional": false, "go": "PostID", "rust": "post_id" },
+        { "name": "channel_id", "type": "string", "optional": false, "go": "ChannelID", "rust": "channel_id" },
+        { "name": "run_key", "type": "string", "optional": false, "go": "RunKey", "rust": "run_key" },
+        { "name": "dry_run", "type": "boolean", "optional": true, "go": "DryRun", "rust": "dry_run" },
+        { "name": "title", "type": "string", "optional": false, "go": "Title", "rust": "title" },
+        { "name": "status", "type": "RunStatus", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "seq", "type": "integer", "optional": false, "go": "Seq", "rust": "seq" },
+        { "name": "step_index", "type": "integer", "optional": true, "go": "StepIndex", "rust": "step_index" },
+        { "name": "step_count", "type": "integer", "optional": true, "go": "StepCount", "rust": "step_count" },
+        { "name": "step_label", "type": "string", "optional": true, "go": "StepLabel", "rust": "step_label" },
+        { "name": "progress", "type": "integer", "optional": true, "go": "Progress", "rust": "progress" },
+        { "name": "result_text", "type": "string", "optional": true, "go": "ResultText", "rust": "result_text" },
+        { "name": "started_at", "type": "string", "optional": false, "go": "StartedAt", "rust": "started_at" },
+        { "name": "last_update_at", "type": "string", "optional": true, "go": "LastUpdateAt", "rust": "last_update_at" },
+        { "name": "ended_at", "type": "string", "optional": true, "go": "EndedAt", "rust": "ended_at" }
+      ]
+    },
+    {
+      "name": "Channel",
+      "contract": "Channel",
+      "extra": true,
+      "full_fixture": "channel.full",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "code", "type": "string", "optional": false, "go": "Code", "rust": "code" },
+        { "name": "type", "type": "ChannelType", "optional": false, "go": "Type", "rust": "type_" },
+        { "name": "recipients", "type": "string", "optional": false, "go": "Recipients", "rust": "recipients" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" },
+        { "name": "description", "type": "string", "optional": true, "go": "Description", "rust": "description" },
+        { "name": "paused", "type": "Pause", "optional": true, "go": "Paused", "rust": "paused" },
+        { "name": "created_at", "type": "string", "optional": false, "go": "CreatedAt", "rust": "created_at" }
+      ]
+    },
+    {
+      "name": "Pause",
+      "contract": "Pause",
+      "fields": [
+        { "name": "at", "type": "string", "optional": false, "go": "At", "rust": "at" },
+        { "name": "reason", "type": "string", "optional": false, "go": "Reason", "rust": "reason" },
+        { "name": "until", "type": "string", "optional": true, "go": "Until", "rust": "until" }
+      ]
+    },
+    {
+      "name": "KeyInfo",
+      "contract": "KeyInfo",
+      "extra": true,
+      "full_fixture": "key-info.full",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "kind", "type": "string", "optional": false, "go": "Kind", "rust": "kind" },
+        { "name": "mode", "type": "KeyMode", "optional": true, "go": "Mode", "rust": "mode" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" },
+        { "name": "prefix", "type": "string", "optional": false, "go": "Prefix", "rust": "prefix" },
+        { "name": "last4", "type": "string", "optional": false, "go": "Last4", "rust": "last4" },
+        { "name": "scopes", "type": "string[]", "optional": false, "go": "Scopes", "rust": "scopes" },
+        { "name": "workspace", "type": "KeyWorkspace", "optional": true, "go": "Workspace", "rust": "workspace" },
+        { "name": "app", "type": "KeyApp", "optional": true, "go": "App", "rust": "app" },
+        { "name": "channel_access", "type": "string", "optional": true, "go": "ChannelAccess", "rust": "channel_access" },
+        { "name": "channels", "type": "KeyChannel[]", "optional": true, "go": "Channels", "rust": "channels" },
+        { "name": "default_channel", "type": "KeyChannel", "optional": true, "go": "DefaultChannel", "rust": "default_channel" },
+        { "name": "reached_channels", "type": "KeyReachedChannel[]", "optional": true, "go": "ReachedChannels", "rust": "reached_channels" },
+        { "name": "reached_count", "type": "integer", "optional": true, "go": "ReachedCount", "rust": "reached_count" },
+        { "name": "maker", "type": "KeyMaker", "optional": true, "go": "Maker", "rust": "maker" },
+        { "name": "origin", "type": "string", "optional": true, "go": "Origin", "rust": "origin" },
+        { "name": "expires_at", "type": "string", "optional": true, "go": "ExpiresAt", "rust": "expires_at" },
+        { "name": "rate_limit_per_minute", "type": "integer", "optional": true, "go": "RateLimitPerMinute", "rust": "rate_limit_per_minute" },
+        { "name": "usage", "type": "UsageLine[]", "optional": true, "go": "Usage", "rust": "usage" }
+      ]
+    },
+    {
+      "name": "KeyWorkspace",
+      "contract": "KeyInfo.workspace",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" },
+        { "name": "plan_key", "type": "string", "optional": true, "go": "PlanKey", "rust": "plan_key" }
+      ]
+    },
+    {
+      "name": "KeyApp",
+      "contract": "KeyInfo.app",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" },
+        { "name": "status", "type": "string", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "mode", "type": "string", "optional": false, "go": "Mode", "rust": "mode" }
+      ]
+    },
+    {
+      "name": "KeyChannel",
+      "contract": ["KeyInfo.channels[]", "KeyInfo.default_channel"],
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" }
+      ]
+    },
+    {
+      "name": "KeyReachedChannel",
+      "contract": "KeyInfo.reached_channels[]",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "name", "type": "string", "optional": false, "go": "Name", "rust": "name" },
+        { "name": "recipients", "type": "string", "optional": false, "go": "Recipients", "rust": "recipients" },
+        { "name": "default", "type": "boolean", "optional": false, "go": "Default", "rust": "default" }
+      ]
+    },
+    {
+      "name": "KeyMaker",
+      "contract": "KeyInfo.maker",
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "name", "type": "string", "optional": true, "go": "Name", "rust": "name" },
+        { "name": "email", "type": "string", "optional": true, "go": "Email", "rust": "email" }
+      ]
+    },
+    {
+      "name": "UsageLine",
+      "contract": "UsageLine",
+      "fields": [
+        { "name": "limit_key", "type": "string", "optional": false, "go": "LimitKey", "rust": "limit_key" },
+        { "name": "limit", "type": "integer", "optional": true, "go": "Limit", "rust": "limit" },
+        { "name": "used", "type": "integer", "optional": false, "go": "Used", "rust": "used" },
+        { "name": "resets_at", "type": "string", "optional": true, "go": "ResetsAt", "rust": "resets_at" }
+      ]
+    },
+    {
+      "name": "Problem",
+      "contract": "Problem",
+      "extra": true,
+      "full_fixture": "problem.full",
+      "fields": [
+        { "name": "type", "type": "string", "optional": false, "go": "Type", "rust": "type_" },
+        { "name": "title", "type": "string", "optional": false, "go": "Title", "rust": "title" },
+        { "name": "status", "type": "integer", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "detail", "type": "string", "optional": true, "go": "Detail", "rust": "detail" },
+        { "name": "code", "type": "string", "optional": false, "go": "Code", "rust": "code" },
+        { "name": "request_id", "type": "string", "optional": false, "go": "RequestID", "rust": "request_id" },
+        { "name": "errors", "type": "FieldError[]", "optional": true, "go": "Errors", "rust": "errors" },
+        { "name": "limit_key", "type": "string", "optional": true, "go": "LimitKey", "rust": "limit_key" },
+        { "name": "limit", "type": "integer", "optional": true, "go": "Limit", "rust": "limit" },
+        { "name": "used", "type": "integer", "optional": true, "go": "Used", "rust": "used" },
+        { "name": "resets_at", "type": "string", "optional": true, "go": "ResetsAt", "rust": "resets_at" },
+        { "name": "retry_after_s", "type": "integer", "optional": true, "go": "RetryAfterS", "rust": "retry_after_s" },
+        { "name": "surface", "type": "string", "optional": true, "go": "Surface", "rust": "surface" },
+        { "name": "scope", "type": "string", "optional": true, "go": "Scope", "rust": "scope" },
+        { "name": "ask", "type": "Ask", "optional": true, "go": "Ask", "rust": "ask" }
+      ]
+    },
+    {
+      "name": "FieldError",
+      "contract": "Problem.errors[]",
+      "fields": [
+        { "name": "field", "type": "string", "optional": false, "go": "Field", "rust": "field" },
+        { "name": "code", "type": "string", "optional": false, "go": "Code", "rust": "code" },
+        { "name": "message", "type": "string", "optional": false, "go": "Message", "rust": "message" }
+      ]
+    },
+    {
+      "name": "Page",
+      "contract": ["PostPage", "AskPage", "ChannelPage"],
+      "extra": true,
+      "full_fixture": "post-page.full",
+      "fields": [
+        { "name": "data", "type": "T[]", "optional": false, "go": "Data", "rust": "data" },
+        { "name": "next_cursor", "type": "string", "optional": true, "go": "NextCursor", "rust": "next_cursor" }
+      ]
+    }
+  ],
+  "request": {
+    "languages": ["go", "rust"],
+    "types": [
+      {
+        "name": "PostCreate",
+        "contract": "PostCreate",
+        "not_offered": ["connection_id"],
+        "fields": [
+          { "name": "channel_id", "type": "string", "required": false, "go": "ChannelID", "rust": "channel_id" },
+          { "name": "title", "type": "string", "required": true, "go": "Title", "rust": "title" },
+          { "name": "text", "type": "string", "required": false, "go": "Text", "rust": "text" },
+          { "name": "priority", "type": "Priority", "required": false, "go": "Priority", "rust": "priority" },
+          { "name": "url", "type": "string", "required": false, "go": "URL", "rust": "url" },
+          { "name": "links", "type": "PostLinkInput[]", "required": false, "go": "Links", "rust": "links" },
+          { "name": "event", "type": "string", "required": false, "go": "Event", "rust": "event" },
+          { "name": "tags", "type": "string[]", "required": false, "go": "Tags", "rust": "tags" },
+          { "name": "tone", "type": "Tone", "required": false, "go": "Tone", "rust": "tone" },
+          { "name": "collapse_key", "type": "string", "required": false, "go": "CollapseKey", "rust": "collapse_key" },
+          { "name": "expires_in", "type": "integer", "required": false, "go": "ExpiresIn", "rust": "expires_in" },
+          { "name": "body", "type": "any", "required": false, "go": "Body", "rust": "body" },
+          { "name": "body_type", "type": "BodyType", "required": false, "go": "BodyType", "rust": "body_type" },
+          { "name": "language", "type": "string", "required": false, "go": "Language", "rust": "language" }
+        ]
+      },
+      {
+        "name": "PostLinkInput",
+        "contract": "PostLinkInput",
+        "fields": [
+          { "name": "url", "type": "string", "required": true, "go": "URL", "rust": "url" },
+          { "name": "label", "type": "string", "required": false, "go": "Label", "rust": "label" },
+          { "name": "kind", "type": "string", "required": false, "go": "Kind", "rust": "kind" },
+          { "name": "file_name", "type": "string", "required": false, "go": "FileName", "rust": "file_name" }
+        ]
+      },
+      {
+        "name": "AskCreate",
+        "contract": "AskCreate",
+        "not_offered": ["connection_id"],
+        "fields": [
+          { "name": "channel_id", "type": "string", "required": false, "go": "ChannelID", "rust": "channel_id" },
+          { "name": "title", "type": "string", "required": true, "go": "Title", "rust": "title" },
+          { "name": "text", "type": "string", "required": false, "go": "Text", "rust": "text" },
+          { "name": "priority", "type": "Priority", "required": false, "go": "Priority", "rust": "priority" },
+          { "name": "kind", "type": "string", "required": false, "go": "Kind", "rust": "kind" },
+          { "name": "questions", "type": "AskQuestion[]", "required": true, "go": "Questions", "rust": "questions" },
+          { "name": "expires_in", "type": "integer", "required": false, "go": "ExpiresIn", "rust": "expires_in" },
+          { "name": "ref", "type": "string", "required": false, "go": "Ref", "rust": "ref_" },
+          { "name": "metadata", "type": "map<any>", "required": false, "go": "Metadata", "rust": "metadata" },
+          { "name": "callback_endpoint_id", "type": "string", "required": false, "go": "CallbackEndpointID", "rust": "callback_endpoint_id" },
+          { "name": "test_outcome", "type": "TestOutcome", "required": false, "go": "TestOutcome", "rust": "test_outcome" },
+          { "name": "url", "type": "string", "required": false, "go": "URL", "rust": "url" },
+          { "name": "event", "type": "string", "required": false, "go": "Event", "rust": "event" },
+          { "name": "tags", "type": "string[]", "required": false, "go": "Tags", "rust": "tags" },
+          { "name": "tone", "type": "Tone", "required": false, "go": "Tone", "rust": "tone" },
+          { "name": "body", "type": "any", "required": false, "go": "Body", "rust": "body" },
+          { "name": "body_type", "type": "BodyType", "required": false, "go": "BodyType", "rust": "body_type" },
+          { "name": "language", "type": "string", "required": false, "go": "Language", "rust": "language" }
+        ]
+      },
+      {
+        "name": "TestOutcome",
+        "contract": "TestOutcome",
+        "fields": [
+          { "name": "status", "type": "string", "required": false, "go": "Status", "rust": "status" },
+          { "name": "answers", "type": "map<AnswerValue>", "required": false, "go": "Answers", "rust": "answers" },
+          { "name": "after_s", "type": "integer", "required": false, "go": "AfterS", "rust": "after_s", "go_type": "*int" }
+        ]
+      },
+      {
+        "name": "RunStart",
+        "contract": "RunStart",
+        "fields": [
+          { "name": "run_key", "type": "string", "required": true, "go": "RunKey", "rust": "run_key" },
+          { "name": "channel_id", "type": "string", "required": false, "go": "ChannelID", "rust": "channel_id" },
+          { "name": "title", "type": "string", "required": true, "go": "Title", "rust": "title" },
+          { "name": "text", "type": "string", "required": false, "go": "Text", "rust": "text" },
+          { "name": "url", "type": "string", "required": false, "go": "URL", "rust": "url" },
+          { "name": "priority", "type": "Priority", "required": false, "go": "Priority", "rust": "priority" },
+          { "name": "step_count", "type": "integer", "required": false, "go": "StepCount", "rust": "step_count" },
+          { "name": "step_label", "type": "string", "required": false, "go": "StepLabel", "rust": "step_label" }
+        ]
+      },
+      {
+        "name": "RunUpdate",
+        "contract": "RunUpdate",
+        "fields": [
+          { "name": "step_index", "type": "integer", "required": false, "go": "StepIndex", "rust": "step_index" },
+          { "name": "step_count", "type": "integer", "required": false, "go": "StepCount", "rust": "step_count" },
+          { "name": "step_label", "type": "string", "required": false, "go": "StepLabel", "rust": "step_label" },
+          { "name": "text", "type": "string", "required": false, "go": "Text", "rust": "text" },
+          { "name": "progress", "type": "integer", "required": false, "go": "Progress", "rust": "progress", "go_type": "*int" }
+        ]
+      },
+      {
+        "name": "RunEnd",
+        "contract": "RunEnd",
+        "fields": [
+          { "name": "result", "type": "RunResult", "required": true, "go": "Result", "rust": "result" },
+          { "name": "text", "type": "string", "required": false, "go": "Text", "rust": "text" },
+          { "name": "url", "type": "string", "required": false, "go": "URL", "rust": "url" },
+          { "name": "body", "type": "any", "required": false, "go": "Body", "rust": "body" },
+          { "name": "body_type", "type": "BodyType", "required": false, "go": "BodyType", "rust": "body_type" },
+          { "name": "language", "type": "string", "required": false, "go": "Language", "rust": "language" }
+        ]
+      },
+      {
+        "name": "PostListParams",
+        "contract": "listPosts",
+        "fields": [
+          { "name": "channel_id", "type": "string", "required": false, "go": "ChannelID", "rust": "channel_id" },
+          { "name": "status", "type": "PostStatus", "required": false, "go": "Status", "rust": "status" },
+          { "name": "sender", "type": "string", "required": false, "go": "Sender", "rust": "sender" },
+          { "name": "collapse_key", "type": "string", "required": false, "go": "CollapseKey", "rust": "collapse_key" },
+          { "name": "tag", "type": "string[]", "required": false, "go": "Tag", "rust": "tag" },
+          { "name": "tone", "type": "Tone", "required": false, "go": "Tone", "rust": "tone" },
+          { "name": "limit", "type": "integer", "required": false, "go": "Limit", "rust": "limit" },
+          { "name": "cursor", "type": "string", "required": false, "go": "Cursor", "rust": "cursor" }
+        ]
+      },
+      {
+        "name": "AskListParams",
+        "contract": "listAsks",
+        "fields": [
+          { "name": "ref", "type": "string", "required": false, "go": "Ref", "rust": "ref_" },
+          { "name": "status", "type": "AskStatus", "required": false, "go": "Status", "rust": "status" },
+          { "name": "channel_id", "type": "string", "required": false, "go": "ChannelID", "rust": "channel_id" },
+          { "name": "limit", "type": "integer", "required": false, "go": "Limit", "rust": "limit" },
+          { "name": "cursor", "type": "string", "required": false, "go": "Cursor", "rust": "cursor" }
+        ]
+      },
+      {
+        "name": "ChannelListParams",
+        "contract": "listChannels",
+        "fields": [
+          { "name": "type", "type": "ChannelType", "required": false, "go": "Type", "rust": "type_" },
+          { "name": "limit", "type": "integer", "required": false, "go": "Limit", "rust": "limit" },
+          { "name": "cursor", "type": "string", "required": false, "go": "Cursor", "rust": "cursor" }
+        ]
+      },
+      {
+        "name": "RawRequest",
+        "fields": [
+          { "name": "query", "type": "map<any>", "required": false, "go": "Query", "rust": "query" },
+          { "name": "json", "type": "any", "required": false, "go": "Json", "rust": "json" },
+          { "name": "idempotency_key", "type": "string", "required": false, "go": "IdempotencyKey", "rust": "idempotency_key" }
+        ]
+      }
+    ]
+  },
+  "ours": [
+    {
+      "name": "WaitResult",
+      "languages": ["python", "php", "go", "rust"],
+      "replayed": true,
+      "fields": [
+        { "name": "ask", "type": "Ask", "optional": false, "go": "Ask", "rust": "ask" },
+        { "name": "end", "type": "WaitEnd", "optional": false, "go": "End", "rust": "end" }
+      ]
+    },
+    {
+      "name": "RawResponse",
+      "languages": ["python", "php", "go", "rust"],
+      "fields": [
+        { "name": "status", "type": "integer", "optional": false, "go": "Status", "rust": "status" },
+        { "name": "headers", "type": "map<string>", "optional": false, "go": "Headers", "rust": "headers" },
+        { "name": "json", "type": "any", "optional": true, "go": "Json", "rust": "json" }
+      ]
+    },
+    { "name": "Webhook", "languages": ["python", "php", "go", "rust"], "fields": [] },
+    {
+      "name": "WebhookEvent",
+      "languages": ["python", "php", "go", "rust"],
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "go": "ID", "rust": "id" },
+        { "name": "type", "type": "string", "optional": false, "go": "Type", "rust": "type_" },
+        { "name": "timestamp", "type": "string", "optional": false, "go": "Timestamp", "rust": "timestamp" },
+        { "name": "data", "type": "map<any>", "optional": false, "go": "Data", "rust": "data" },
+        { "name": "ask", "type": "Ask", "optional": true, "go": "Ask", "rust": "ask" },
+        { "name": "run", "type": "Run", "optional": true, "go": "Run", "rust": "run" }
+      ]
+    },
+    {
+      "name": "WebhookHeaders",
+      "languages": ["rust"],
+      "fields": [
+        { "name": "id", "type": "string", "optional": false, "rust": "id" },
+        { "name": "timestamp", "type": "string", "optional": false, "rust": "timestamp" },
+        { "name": "signature", "type": "string", "optional": false, "rust": "signature" }
+      ]
+    },
+    {
+      "name": "WaitOptions",
+      "languages": ["rust"],
+      "fields": [
+        { "name": "timeout", "type": "duration", "optional": true, "rust": "timeout" }
+      ]
+    }
+  ],
+  "lists": [
+    {
+      "name": "Priority",
+      "contract": "Priority",
+      "values": [
+        { "value": "low", "go": "PriorityLow", "rust": "Low" },
+        { "value": "normal", "go": "PriorityNormal", "rust": "Normal" },
+        { "value": "urgent", "go": "PriorityUrgent", "rust": "Urgent" }
+      ]
+    },
+    {
+      "name": "Tone",
+      "contract": "Tone",
+      "values": [
+        { "value": "neutral", "go": "ToneNeutral", "rust": "Neutral" },
+        { "value": "info", "go": "ToneInfo", "rust": "Info" },
+        { "value": "success", "go": "ToneSuccess", "rust": "Success" },
+        { "value": "warning", "go": "ToneWarning", "rust": "Warning" },
+        { "value": "error", "go": "ToneError", "rust": "Error" }
+      ]
+    },
+    {
+      "name": "PostStatus",
+      "contract": "PostStatus",
+      "values": [
+        { "value": "open", "go": "PostStatusOpen", "rust": "Open" },
+        { "value": "resolved", "go": "PostStatusResolved", "rust": "Resolved" }
+      ]
+    },
+    {
+      "name": "AskStatus",
+      "contract": "AskStatus",
+      "values": [
+        { "value": "pending", "go": "AskStatusPending", "rust": "Pending" },
+        { "value": "answered", "go": "AskStatusAnswered", "rust": "Answered" },
+        { "value": "expired", "go": "AskStatusExpired", "rust": "Expired" },
+        { "value": "cancelled", "go": "AskStatusCancelled", "rust": "Cancelled" }
+      ]
+    },
+    {
+      "name": "RunStatus",
+      "contract": "RunStatus",
+      "values": [
+        { "value": "running", "go": "RunStatusRunning", "rust": "Running" },
+        { "value": "succeeded", "go": "RunStatusSucceeded", "rust": "Succeeded" },
+        { "value": "failed", "go": "RunStatusFailed", "rust": "Failed" },
+        { "value": "cancelled", "go": "RunStatusCancelled", "rust": "Cancelled" },
+        { "value": "stale", "go": "RunStatusStale", "rust": "Stale" }
+      ]
+    },
+    {
+      "name": "RunResult",
+      "contract": "RunEnd.result",
+      "values": [
+        { "value": "succeeded", "go": "RunResultSucceeded", "rust": "Succeeded" },
+        { "value": "failed", "go": "RunResultFailed", "rust": "Failed" },
+        { "value": "cancelled", "go": "RunResultCancelled", "rust": "Cancelled" }
+      ]
+    },
+    {
+      "name": "BodyType",
+      "contract": "BodyType",
+      "values": [
+        { "value": "text", "go": "BodyTypeText", "rust": "Text" },
+        { "value": "json", "go": "BodyTypeJSON", "rust": "Json" },
+        { "value": "xml", "go": "BodyTypeXML", "rust": "Xml" },
+        { "value": "form", "go": "BodyTypeForm", "rust": "Form" },
+        { "value": "log", "go": "BodyTypeLog", "rust": "Log" },
+        { "value": "markdown", "go": "BodyTypeMarkdown", "rust": "Markdown" },
+        { "value": "diff", "go": "BodyTypeDiff", "rust": "Diff" },
+        { "value": "ndjson", "go": "BodyTypeNDJSON", "rust": "Ndjson" },
+        { "value": "code", "go": "BodyTypeCode", "rust": "Code" },
+        { "value": "csv", "go": "BodyTypeCSV", "rust": "Csv" }
+      ]
+    },
+    {
+      "name": "ChannelType",
+      "contract": "ChannelType",
+      "values": [
+        { "value": "api", "go": "ChannelTypeApi", "rust": "Api" },
+        { "value": "webhook", "go": "ChannelTypeWebhook", "rust": "Webhook" },
+        { "value": "form", "go": "ChannelTypeForm", "rust": "Form" },
+        { "value": "email", "go": "ChannelTypeEmail", "rust": "Email" },
+        { "value": "agent", "go": "ChannelTypeAgent", "rust": "Agent" },
+        { "value": "connect", "go": "ChannelTypeConnect", "rust": "Connect" },
+        { "value": "app", "go": "ChannelTypeApp", "rust": "App" }
+      ]
+    },
+    {
+      "name": "KeyMode",
+      "contract": "KeyMode",
+      "values": [
+        { "value": "live", "go": "KeyModeLive", "rust": "Live" },
+        { "value": "test", "go": "KeyModeTest", "rust": "Test" }
+      ]
+    },
+    {
+      "name": "WaitEnd",
+      "contract": null,
+      "values": [
+        { "value": "answered", "go": "WaitEndAnswered", "rust": "Answered" },
+        { "value": "expired", "go": "WaitEndExpired", "rust": "Expired" },
+        { "value": "cancelled", "go": "WaitEndCancelled", "rust": "Cancelled" },
+        { "value": "open", "go": "WaitEndOpen", "rust": "Open" }
+      ]
+    }
+  ],
+  "reserved_names": ["extra", "replayed"]
+}

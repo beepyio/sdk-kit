@@ -1,0 +1,559 @@
+{
+  "call_on": { "python": "beepy.", "php": "$beepy->", "laravel": "Beepy::", "go": "client.", "rust": "beepy." },
+  "rules": {
+    "laravel": "the facade forwards to the PHP client: every PHP name after Beepy::",
+    "go": "every method returns (T, error) or error",
+    "rust": "every method is async and returns Result<T, beepy::Error>"
+  },
+  "options": {
+    "idempotency_key": { "python": "idempotency_key=", "php": "idempotencyKey:", "go": "WithIdempotencyKey(string)", "rust": ".idempotency_key(…) on the request struct" },
+    "timeout": {
+      "meaning": "time limit of the whole wait",
+      "default_s": 600,
+      "python": "timeout=",
+      "php": "timeout:",
+      "go": "WithWaitTimeout(time.Duration)",
+      "rust": "WaitOptions::new().timeout(Duration)"
+    }
+  },
+  "ops": [
+    {
+      "op": "key.get",
+      "operations": [
+        { "operationId": "getKey", "method": "GET", "path": "/v1/key" }
+      ],
+      "arguments": [],
+      "options": [],
+      "returns": { "type": "KeyInfo" },
+      "names": {
+        "ts": { "access": ["key", "get"], "signature": "key.get()" },
+        "python": { "access": ["key", "get"], "signature": "key.get()" },
+        "php": { "access": ["key", "get"], "signature": "key()->get()" },
+        "go": { "access": ["Key", "Get"], "signature": "Key.Get(ctx)" },
+        "rust": { "access": ["key", "get"], "signature": "key().get()" }
+      }
+    },
+    {
+      "op": "key.revoke",
+      "operations": [
+        { "operationId": "revokeKey", "method": "POST", "path": "/v1/key/revoke" }
+      ],
+      "arguments": [],
+      "options": [],
+      "returns": { "type": null },
+      "names": {
+        "ts": { "access": ["key", "revoke"], "signature": "key.revoke()" },
+        "python": { "access": ["key", "revoke"], "signature": "key.revoke()" },
+        "php": { "access": ["key", "revoke"], "signature": "key()->revoke()" },
+        "go": { "access": ["Key", "Revoke"], "signature": "Key.Revoke(ctx)" },
+        "rust": { "access": ["key", "revoke"], "signature": "key().revoke()" }
+      }
+    },
+    {
+      "op": "posts.create",
+      "operations": [
+        { "operationId": "createPost", "method": "POST", "path": "/v1/posts" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "PostCreate",
+          "required": ["title"],
+          "optional": ["channel_id", "text", "priority", "url", "links", "event", "tags", "tone", "collapse_key", "expires_in", "body", "body_type", "language"]
+        }
+      ],
+      "options": ["idempotency_key"],
+      "not_offered": [
+        { "name": "connection_id", "in": "body", "reason": "belongs to Beepy Connect" },
+        { "name": "text/plain", "in": "body form", "reason": "the JSON form carries every field; the plain-text form and its query fields are for shell scripts" }
+      ],
+      "returns": { "type": "PostWriteResult" },
+      "names": {
+        "ts": { "access": ["posts", "create"], "signature": "posts.create(post, o)" },
+        "python": { "access": ["posts", "create"], "signature": "posts.create(…)" },
+        "php": { "access": ["posts", "create"], "signature": "posts()->create($post)" },
+        "go": { "access": ["Posts", "Create"], "signature": "Posts.Create(ctx, post, opts...)" },
+        "rust": { "access": ["posts", "create"], "signature": "posts().create(post)" }
+      }
+    },
+    {
+      "op": "posts.get",
+      "operations": [
+        { "operationId": "getPost", "method": "GET", "path": "/v1/posts/{post_id}" }
+      ],
+      "arguments": [
+        { "name": "post_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Post" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["posts", "get"], "signature": "posts.get(post_id)" },
+        "php": { "access": ["posts", "get"], "signature": "posts()->get($postId)" },
+        "go": { "access": ["Posts", "Get"], "signature": "Posts.Get(ctx, postID)" },
+        "rust": { "access": ["posts", "get"], "signature": "posts().get(post_id)" }
+      }
+    },
+    {
+      "op": "posts.list",
+      "operations": [
+        { "operationId": "listPosts", "method": "GET", "path": "/v1/posts" }
+      ],
+      "arguments": [
+        {
+          "name": "query",
+          "in": "query",
+          "type": "PostListParams",
+          "required": [],
+          "optional": ["channel_id", "status", "sender", "collapse_key", "tag", "tone", "limit", "cursor"]
+        }
+      ],
+      "options": [],
+      "note": "tag is a list, sent as repeated tag=; the SDK does not walk all pages by itself",
+      "returns": { "type": "Page", "of": "Post" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["posts", "list"], "signature": "posts.list(…)" },
+        "php": { "access": ["posts", "list"], "signature": "posts()->list($filters)" },
+        "go": { "access": ["Posts", "List"], "signature": "Posts.List(ctx, params)" },
+        "rust": { "access": ["posts", "list"], "signature": "posts().list(params)" }
+      }
+    },
+    {
+      "op": "posts.resolve",
+      "operations": [
+        { "operationId": "resolvePost", "method": "POST", "path": "/v1/posts/{post_id}/resolve" }
+      ],
+      "arguments": [
+        { "name": "post_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Post" },
+      "names": {
+        "ts": { "access": ["posts", "resolve"], "signature": "posts.resolve(id)" },
+        "python": { "access": ["posts", "resolve"], "signature": "posts.resolve(post_id)" },
+        "php": { "access": ["posts", "resolve"], "signature": "posts()->resolve($postId)" },
+        "go": { "access": ["Posts", "Resolve"], "signature": "Posts.Resolve(ctx, postID)" },
+        "rust": { "access": ["posts", "resolve"], "signature": "posts().resolve(post_id)" }
+      }
+    },
+    {
+      "op": "posts.retract",
+      "operations": [
+        { "operationId": "retractPost", "method": "DELETE", "path": "/v1/posts/{post_id}" }
+      ],
+      "arguments": [
+        { "name": "post_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": null },
+      "names": {
+        "ts": null,
+        "python": { "access": ["posts", "retract"], "signature": "posts.retract(post_id)" },
+        "php": { "access": ["posts", "retract"], "signature": "posts()->retract($postId)" },
+        "go": { "access": ["Posts", "Retract"], "signature": "Posts.Retract(ctx, postID)" },
+        "rust": { "access": ["posts", "retract"], "signature": "posts().retract(post_id)" }
+      }
+    },
+    {
+      "op": "asks.create",
+      "operations": [
+        { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "AskCreate",
+          "required": ["title", "questions"],
+          "optional": [
+            "channel_id",
+            "text",
+            "priority",
+            "kind",
+            "expires_in",
+            "ref",
+            "metadata",
+            "callback_endpoint_id",
+            "test_outcome",
+            "url",
+            "event",
+            "tags",
+            "tone",
+            "body",
+            "body_type",
+            "language"
+          ]
+        }
+      ],
+      "options": ["idempotency_key"],
+      "not_offered": [
+        { "name": "connection_id", "in": "body", "reason": "belongs to Beepy Connect" },
+        { "name": "wait", "in": "query", "reason": "the wait call does it" }
+      ],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": { "access": ["asks", "create"], "signature": "asks.create(ask, o)" },
+        "python": { "access": ["asks", "create"], "signature": "asks.create(…)" },
+        "php": { "access": ["asks", "create"], "signature": "asks()->create($ask)" },
+        "go": { "access": ["Asks", "Create"], "signature": "Asks.Create(ctx, ask, opts...)" },
+        "rust": { "access": ["asks", "create"], "signature": "asks().create(ask)" }
+      }
+    },
+    {
+      "op": "asks.get",
+      "operations": [
+        { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": { "access": ["asks", "get"], "signature": "asks.get(id)" },
+        "python": { "access": ["asks", "get"], "signature": "asks.get(ask_id)" },
+        "php": { "access": ["asks", "get"], "signature": "asks()->get($askId)" },
+        "go": { "access": ["Asks", "Get"], "signature": "Asks.Get(ctx, askID)" },
+        "rust": { "access": ["asks", "get"], "signature": "asks().get(ask_id)" }
+      }
+    },
+    {
+      "op": "asks.list",
+      "operations": [
+        { "operationId": "listAsks", "method": "GET", "path": "/v1/asks" }
+      ],
+      "arguments": [
+        { "name": "query", "in": "query", "type": "AskListParams", "required": [], "optional": ["ref", "status", "channel_id", "limit", "cursor"] }
+      ],
+      "options": [],
+      "returns": { "type": "Page", "of": "Ask" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["asks", "list"], "signature": "asks.list(…)" },
+        "php": { "access": ["asks", "list"], "signature": "asks()->list($filters)" },
+        "go": { "access": ["Asks", "List"], "signature": "Asks.List(ctx, params)" },
+        "rust": { "access": ["asks", "list"], "signature": "asks().list(params)" }
+      }
+    },
+    {
+      "op": "asks.cancel",
+      "operations": [
+        { "operationId": "cancelAsk", "method": "DELETE", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["asks", "cancel"], "signature": "asks.cancel(ask_id)" },
+        "php": { "access": ["asks", "cancel"], "signature": "asks()->cancel($askId)" },
+        "go": { "access": ["Asks", "Cancel"], "signature": "Asks.Cancel(ctx, askID)" },
+        "rust": { "access": ["asks", "cancel"], "signature": "asks().cancel(ask_id)" }
+      }
+    },
+    {
+      "op": "asks.wait",
+      "operations": [
+        { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": { "access": ["asks", "wait"], "signature": "asks.wait(id)" },
+        "python": { "access": ["asks", "wait"], "signature": "asks.wait(ask_id)" },
+        "php": { "access": ["asks", "wait"], "signature": "asks()->wait($askId)" },
+        "go": { "access": ["Asks", "Wait"], "signature": "Asks.Wait(ctx, askID)" },
+        "rust": { "access": ["asks", "wait"], "signature": "asks().wait(ask_id)" }
+      }
+    },
+    {
+      "op": "asks.wait_for_answer",
+      "operations": [
+        { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" },
+        { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": ["timeout"],
+      "not_offered": [
+        { "name": "progress callback", "in": "option", "reason": "not needed outside a command line; can be added without a break" }
+      ],
+      "note": "Python and PHP take an Ask or an ID; Go and Rust take the ID",
+      "returns": { "type": "WaitResult" },
+      "names": {
+        "ts": { "access": ["asks", "waitForAnswer"], "signature": "asks.waitForAnswer(askOrId, o)" },
+        "python": { "access": ["asks", "wait_for_answer"], "signature": "asks.wait_for_answer(ask, timeout=600.0)" },
+        "php": { "access": ["asks", "waitForAnswer"], "signature": "asks()->waitForAnswer($ask, timeout: 600.0)" },
+        "go": { "access": ["Asks", "WaitForAnswer"], "signature": "Asks.WaitForAnswer(ctx, askID, opts...)" },
+        "rust": { "access": ["asks", "wait_for_answer"], "signature": "asks().wait_for_answer(ask_id, WaitOptions)" }
+      }
+    },
+    {
+      "op": "asks.create_and_wait",
+      "operations": [
+        { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" },
+        { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" },
+        { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "AskCreate",
+          "required": ["title", "questions"],
+          "optional": [
+            "channel_id",
+            "text",
+            "priority",
+            "kind",
+            "expires_in",
+            "ref",
+            "metadata",
+            "callback_endpoint_id",
+            "test_outcome",
+            "url",
+            "event",
+            "tags",
+            "tone",
+            "body",
+            "body_type",
+            "language"
+          ]
+        }
+      ],
+      "options": ["idempotency_key", "timeout"],
+      "not_offered": [
+        { "name": "connection_id", "in": "body", "reason": "belongs to Beepy Connect" },
+        { "name": "wait", "in": "query", "reason": "the wait call does it" }
+      ],
+      "returns": { "type": "WaitResult" },
+      "names": {
+        "ts": { "access": ["asks", "createAndWait"], "signature": "asks.createAndWait(ask, o)" },
+        "python": { "access": ["asks", "create_and_wait"], "signature": "asks.create_and_wait(…, timeout=600.0)" },
+        "php": { "access": ["asks", "createAndWait"], "signature": "asks()->createAndWait($ask, timeout: 600.0)" },
+        "go": { "access": ["Asks", "CreateAndWait"], "signature": "Asks.CreateAndWait(ctx, ask, opts...)" },
+        "rust": { "access": ["asks", "create_and_wait"], "signature": "asks().create_and_wait(ask, WaitOptions)" }
+      }
+    },
+    {
+      "op": "runs.start",
+      "operations": [
+        { "operationId": "startRun", "method": "POST", "path": "/v1/runs" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "RunStart",
+          "required": ["run_key", "title"],
+          "optional": ["channel_id", "text", "url", "priority", "step_count", "step_label"]
+        }
+      ],
+      "options": ["idempotency_key"],
+      "returns": { "type": "Run" },
+      "names": {
+        "ts": { "access": ["runs", "start"], "signature": "runs.start(run, o)" },
+        "python": { "access": ["runs", "start"], "signature": "runs.start(…)" },
+        "php": { "access": ["runs", "start"], "signature": "runs()->start($run)" },
+        "go": { "access": ["Runs", "Start"], "signature": "Runs.Start(ctx, run, opts...)" },
+        "rust": { "access": ["runs", "start"], "signature": "runs().start(run)" }
+      }
+    },
+    {
+      "op": "runs.get",
+      "operations": [
+        { "operationId": "getRun", "method": "GET", "path": "/v1/runs/{run}" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run",
+      "returns": { "type": "Run" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["runs", "get"], "signature": "runs.get(run)" },
+        "php": { "access": ["runs", "get"], "signature": "runs()->get($run)" },
+        "go": { "access": ["Runs", "Get"], "signature": "Runs.Get(ctx, run)" },
+        "rust": { "access": ["runs", "get"], "signature": "runs().get(run)" }
+      }
+    },
+    {
+      "op": "runs.update",
+      "operations": [
+        { "operationId": "updateRun", "method": "PATCH", "path": "/v1/runs/{run}" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true },
+        { "name": "body", "in": "body", "type": "RunUpdate", "required": [], "optional": ["step_index", "step_count", "step_label", "text", "progress"] }
+      ],
+      "options": [],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run",
+      "returns": { "type": null },
+      "names": {
+        "ts": null,
+        "python": { "access": ["runs", "update"], "signature": "runs.update(run, …)" },
+        "php": { "access": ["runs", "update"], "signature": "runs()->update($run, $update)" },
+        "go": { "access": ["Runs", "Update"], "signature": "Runs.Update(ctx, run, update)" },
+        "rust": { "access": ["runs", "update"], "signature": "runs().update(run, update)" }
+      }
+    },
+    {
+      "op": "runs.heartbeat",
+      "operations": [
+        { "operationId": "updateRun", "method": "PATCH", "path": "/v1/runs/{run}" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run; the body is always {}",
+      "returns": { "type": null },
+      "names": {
+        "ts": { "access": ["runs", "heartbeat"], "signature": "runs.heartbeat(id)" },
+        "python": { "access": ["runs", "heartbeat"], "signature": "runs.heartbeat(run)" },
+        "php": { "access": ["runs", "heartbeat"], "signature": "runs()->heartbeat($run)" },
+        "go": { "access": ["Runs", "Heartbeat"], "signature": "Runs.Heartbeat(ctx, run)" },
+        "rust": { "access": ["runs", "heartbeat"], "signature": "runs().heartbeat(run)" }
+      }
+    },
+    {
+      "op": "runs.end",
+      "operations": [
+        { "operationId": "endRun", "method": "POST", "path": "/v1/runs/{run}/end" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true },
+        { "name": "body", "in": "body", "type": "RunEnd", "required": ["result"], "optional": ["text", "url", "body", "body_type", "language"] }
+      ],
+      "options": ["idempotency_key"],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run",
+      "returns": { "type": "Run" },
+      "names": {
+        "ts": { "access": ["runs", "end"], "signature": "runs.end(id, end, o)" },
+        "python": { "access": ["runs", "end"], "signature": "runs.end(run, …)" },
+        "php": { "access": ["runs", "end"], "signature": "runs()->end($run, $end)" },
+        "go": { "access": ["Runs", "End"], "signature": "Runs.End(ctx, run, end, opts...)" },
+        "rust": { "access": ["runs", "end"], "signature": "runs().end(run, end)" }
+      }
+    },
+    {
+      "op": "channels.list",
+      "operations": [
+        { "operationId": "listChannels", "method": "GET", "path": "/v1/channels" }
+      ],
+      "arguments": [
+        { "name": "query", "in": "query", "type": "ChannelListParams", "required": [], "optional": ["type", "limit", "cursor"] }
+      ],
+      "options": [],
+      "note": "nothing is sent that the caller did not give",
+      "returns": { "type": "Page", "of": "Channel" },
+      "names": {
+        "ts": { "access": ["channels", "list"], "signature": "channels.list(cursor)" },
+        "python": { "access": ["channels", "list"], "signature": "channels.list(…)" },
+        "php": { "access": ["channels", "list"], "signature": "channels()->list($filters)" },
+        "go": { "access": ["Channels", "List"], "signature": "Channels.List(ctx, params)" },
+        "rust": { "access": ["channels", "list"], "signature": "channels().list(params)" }
+      }
+    },
+    {
+      "op": "channels.get",
+      "operations": [
+        { "operationId": "getChannel", "method": "GET", "path": "/v1/channels/{channel_id}" }
+      ],
+      "arguments": [
+        { "name": "channel_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Channel" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["channels", "get"], "signature": "channels.get(channel_id)" },
+        "php": { "access": ["channels", "get"], "signature": "channels()->get($channelId)" },
+        "go": { "access": ["Channels", "Get"], "signature": "Channels.Get(ctx, channelID)" },
+        "rust": { "access": ["channels", "get"], "signature": "channels().get(channel_id)" }
+      }
+    },
+    {
+      "op": "request",
+      "operations": "any",
+      "arguments": [
+        { "name": "method", "in": "call", "type": "string", "required": true },
+        { "name": "path", "in": "call", "type": "string", "required": true },
+        { "name": "query", "in": "call", "type": "map<any>", "required": false },
+        { "name": "json", "in": "call", "type": "any", "required": false },
+        { "name": "idempotency_key", "in": "call", "type": "string", "required": false }
+      ],
+      "options": [],
+      "note": "path is written from /v1/",
+      "returns": { "type": "RawResponse" },
+      "names": {
+        "ts": { "access": ["client"], "signature": "client.GET(…) …" },
+        "python": { "access": ["request"], "signature": "request(method, path, query=None, json=None, idempotency_key=None)" },
+        "php": { "access": ["request"], "signature": "request($method, $path, query: [], json: null, idempotencyKey: null)" },
+        "go": { "access": ["Request"], "signature": "Request(ctx, method, path, *RawRequest)" },
+        "rust": { "access": ["request"], "signature": "request(method, path, RawRequest)" }
+      }
+    },
+    {
+      "op": "approved",
+      "operations": [],
+      "on": ["Ask", "WaitResult"],
+      "arguments": [
+        { "name": "question", "in": "call", "type": "string", "required": false, "default": "confirm" },
+        { "name": "option", "in": "call", "type": "string", "required": false, "default": "approve" }
+      ],
+      "options": [],
+      "returns": { "type": "boolean" },
+      "names": {
+        "ts": { "access": ["approved"], "signature": "approved(x, o)" },
+        "python": { "access": ["approved"], "signature": "ask.approved() · result.approved()", "with_arguments": "approved(question=\"ship\", option=\"go\")" },
+        "php": { "access": ["approved"], "signature": "$ask->approved() · $result->approved()", "with_arguments": "approved(question: 'ship', option: 'go')" },
+        "go": { "access": ["Approved"], "signature": "ask.Approved() · result.Approved()", "with_arguments": "ApprovedWith(\"ship\", \"go\")" },
+        "rust": { "access": ["approved"], "signature": "ask.approved() · result.approved()", "with_arguments": "approved_with(\"ship\", \"go\")" }
+      }
+    },
+    {
+      "op": "webhook.verify",
+      "operations": [],
+      "on": ["Webhook"],
+      "constructor": [
+        { "name": "secret", "in": "call", "type": "string", "required": true },
+        { "name": "tolerance", "in": "call", "type": "seconds", "required": false, "default": 300 }
+      ],
+      "arguments": [
+        { "name": "payload", "in": "call", "type": "raw body", "required": true },
+        { "name": "headers", "in": "call", "type": "map<string>", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "WebhookEvent" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["verify"], "signature": "Webhook(secret).verify(payload, headers)" },
+        "php": { "access": ["verify"], "signature": "(new Webhook($secret))->verify($payload, $headers)" },
+        "go": { "access": ["Verify"], "signature": "beepy.NewWebhook(secret) then wh.Verify(payload, headers)" },
+        "rust": { "access": ["verify"], "signature": "Webhook::new(secret)?.verify(payload, &WebhookHeaders)" }
+      }
+    }
+  ]
+}

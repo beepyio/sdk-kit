@@ -1,0 +1,60 @@
+{
+  "left_out": [
+    {
+      "operationId": "getPostBody",
+      "method": "GET",
+      "path": "/v1/posts/{post_id}/body",
+      "reachable_with_request": true,
+      "reason": "Reads back what the sender itself sent; rarely needed."
+    },
+    {
+      "operationId": "getPostDelivery",
+      "method": "GET",
+      "path": "/v1/posts/{post_id}/delivery",
+      "reachable_with_request": true,
+      "reason": "A report with its own paging; it comes together with a page walker."
+    },
+    {
+      "operationId": "createConnectLink",
+      "method": "POST",
+      "path": "/v1/connect/links",
+      "reachable_with_request": true,
+      "reason": "Beepy Connect uses another key and optional request signing, so it is added as a whole. The raw call works for an app without signing."
+    },
+    {
+      "operationId": "getConnectLink",
+      "method": "GET",
+      "path": "/v1/connect/links/{link_id}",
+      "reachable_with_request": true,
+      "reason": "Beepy Connect uses another key and optional request signing, so it is added as a whole. The raw call works for an app without signing."
+    },
+    {
+      "operationId": "listConnectConnections",
+      "method": "GET",
+      "path": "/v1/connect/connections",
+      "reachable_with_request": true,
+      "reason": "Beepy Connect uses another key and optional request signing, so it is added as a whole. The raw call works for an app without signing."
+    },
+    {
+      "operationId": "getConnectConnection",
+      "method": "GET",
+      "path": "/v1/connect/connections/{connection_id}",
+      "reachable_with_request": true,
+      "reason": "Beepy Connect uses another key and optional request signing, so it is added as a whole. The raw call works for an app without signing."
+    },
+    {
+      "operationId": "revokeConnectConnection",
+      "method": "DELETE",
+      "path": "/v1/connect/connections/{connection_id}",
+      "reachable_with_request": true,
+      "reason": "Beepy Connect uses another key and optional request signing, so it is added as a whole. The raw call works for an app without signing."
+    },
+    {
+      "operationId": "exchangeCliCode",
+      "method": "POST",
+      "path": "/oauth/token",
+      "reachable_with_request": false,
+      "reason": "Only the Beepy CLI gets a key there; it takes no key and a form body, so the raw call cannot send it."
+    }
+  ]
+}
