@@ -1,0 +1,111 @@
+{
+  "id": "retry.tries-used-up",
+  "title": "Three tries, then the last error; max_tries sets how many",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "three 500s",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 500,
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 500,
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        },
+        { "sleep_s": { "min": 2, "max": 2.5 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 500,
+            "headers": { "x-request-id": "req_t3" },
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": { "type": "api", "status": 500, "code": "internal_error", "request_id": "req_t3" },
+        "retries": [
+          { "code": "internal_error", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 },
+          { "code": "internal_error", "wait_s": { "min": 2, "max": 2.5 }, "next_try": 3 }
+        ]
+      }
+    },
+    {
+      "title": "max_tries 1: one request",
+      "client": { "max_tries": 1 },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 500,
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 500, "code": "internal_error" } }
+    },
+    {
+      "title": "max_tries 0 counts as 1",
+      "client": { "max_tries": 0 },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 500,
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 500, "code": "internal_error" } }
+    }
+  ]
+}

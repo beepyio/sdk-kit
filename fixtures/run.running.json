@@ -1,0 +1,17 @@
+{
+  "id": "0193f0a9-5555-7aaa-8bbb-000000000001",
+  "post_id": "0193f0a9-2222-7aaa-8bbb-000000000005",
+  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+  "run_key": "deploy:api/8841",
+  "title": "Deploy api v2.4.1",
+  "status": "running",
+  "seq": 1,
+  "step_index": null,
+  "step_count": 5,
+  "step_label": "Build",
+  "progress": null,
+  "result_text": null,
+  "started_at": "2026-12-03T04:21:07Z",
+  "last_update_at": null,
+  "ended_at": null
+}

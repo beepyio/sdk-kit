@@ -1,0 +1,111 @@
+{
+  "id": "models.round-trip",
+  "title": "Every field of every returned type is read, and nothing lands in extra",
+  "since": "1.0.0",
+  "ops": ["asks.cancel", "asks.get", "channels.get", "key.get", "posts.create", "posts.get", "posts.list", "runs.get"],
+  "steps": [
+    {
+      "title": "Post",
+      "call": { "op": "posts.get", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "post.full" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "PostWriteResult",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 200, "fixture": "post-write-result.full" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "Page",
+      "call": { "op": "posts.list", "args": {} },
+      "timeline": [
+        { "request": { "method": "GET", "path": "/v1/posts" }, "respond": { "status": 200, "fixture": "post-page.full" } }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-page.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "Ask",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "ask.full" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "ask.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "Run",
+      "call": { "op": "runs.get", "args": { "run": "0193f0a9-5555-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/runs/0193f0a9-5555-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "run.full" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "run.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "Channel",
+      "call": { "op": "channels.get", "args": { "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/channels/0193f0a9-3333-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "channel.full" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "channel.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "KeyInfo",
+      "call": { "op": "key.get", "args": {} },
+      "timeline": [
+        { "request": { "method": "GET", "path": "/v1/key" }, "respond": { "status": 200, "fixture": "key-info.full" } }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "key-info.full" }, "extra_keys": [] }
+    },
+    {
+      "title": "Problem",
+      "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 409, "headers": { "content-type": "application/problem+json" }, "fixture": "problem.full" }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "api",
+          "status": 409,
+          "code": "ask_already_answered",
+          "problem": { "fixture": "problem.full" },
+          "request_id": "req_c1",
+          "retry_after_s": 7
+        },
+        "extra_keys": []
+      }
+    }
+  ]
+}

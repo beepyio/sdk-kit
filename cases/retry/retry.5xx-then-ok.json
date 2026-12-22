@@ -1,0 +1,47 @@
+{
+  "id": "retry.5xx-then-ok",
+  "title": "500, 1 to 1.25 s, 503, 2 to 2.5 s, then the post: three tries with one idempotency key",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": { "idempotency-key": { "capture": "key1" } },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": { "status": 500, "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 } }
+    },
+    { "sleep_s": { "min": 1, "max": 1.25 } },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": { "idempotency-key": { "same": "key1" } },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": { "status": 503, "problem": { "code": "service_unavailable", "title": "Try again.", "status": 503 } }
+    },
+    { "sleep_s": { "min": 2, "max": 2.5 } },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": { "idempotency-key": { "same": "key1" } },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": { "status": 201, "fixture": "post-write-result.created" }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "result": { "fixture": "post-write-result.created" },
+    "replayed": false,
+    "retries": [
+      { "code": "internal_error", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 },
+      { "code": "service_unavailable", "wait_s": { "min": 2, "max": 2.5 }, "next_try": 3 }
+    ]
+  }
+}

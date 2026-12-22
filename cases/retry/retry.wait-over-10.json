@@ -1,0 +1,103 @@
+{
+  "id": "retry.wait-over-10",
+  "title": "A wait above 10 s is not waited for: the error comes at once and says how long",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "Retry-After: 11",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "headers": { "retry-after": "11" },
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 429, "code": "rate_limited", "retry_after_s": 11 } }
+    },
+    {
+      "title": "Retry-After: 10 is still waited for",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "headers": { "retry-after": "10" },
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429 }
+          }
+        },
+        { "sleep_s": 10 },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": false,
+        "retries": [{ "code": "rate_limited", "wait_s": 10, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a Retry-After that is a date is passed over for the problem's retry_after_s",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "headers": { "retry-after": "Thu, 03 Dec 2026 04:30:00 GMT" },
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429, "retry_after_s": 4 }
+          }
+        },
+        { "sleep_s": 4 },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": false,
+        "retries": [{ "code": "rate_limited", "wait_s": 4, "next_try": 2 }]
+      }
+    }
+  ]
+}

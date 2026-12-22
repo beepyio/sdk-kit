@@ -1,0 +1,14 @@
+{
+  "id": "asks.cancel",
+  "title": "Cancels an ask: no body, no idempotency key, and the ask comes back",
+  "since": "1.0.0",
+  "ops": ["asks.cancel"],
+  "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+      "respond": { "status": 200, "fixture": "ask.cancelled" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "ask.cancelled" }, "replayed": false }
+}

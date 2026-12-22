@@ -1,6 +1,443 @@
 {
   "vectors": [
     {
+      "id": "webhook.valid",
+      "title": "One good signature: every event type is returned as it was sent",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitEvent0001",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,HBTdIGz2zZXWA+rpnYfPuNuA2xNfaX6xroE7guy+lwc="
+      },
+      "payload": "{\"type\":\"ask.answered\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"ask\":{\"id\":\"0193f0a9-1111-7aaa-8bbb-000000000001\",\"post_id\":\"0193f0a9-2222-7aaa-8bbb-000000000002\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"kind\":\"deploy\",\"title\":\"Ship v2.4.1 to production?\",\"text\":null,\"questions\":[{\"key\":\"confirm\",\"options\":[{\"key\":\"approve\",\"label\":\"Approve\",\"recommended\":true},{\"key\":\"deny\",\"label\":\"Deny\"}]}],\"ref\":null,\"metadata\":null,\"tags\":[],\"tone\":\"neutral\",\"status\":\"answered\",\"expires_at\":\"2026-12-03T05:21:07Z\",\"answer\":{\"answers\":{\"confirm\":{\"options\":[\"approve\"]}},\"answered_by\":{\"user_id\":\"0193f0a9-6666-7aaa-8bbb-000000000001\",\"first_name\":\"Dana\",\"last_name\":\"Wright\"},\"answered_at\":\"2026-12-03T04:22:40Z\",\"answered_as\":\"recipient\",\"source\":\"notification\"},\"cancelled_at\":null,\"cancelled_by\":null,\"created_at\":\"2026-12-03T04:21:07Z\"}}}",
+      "steps": [
+        {
+          "title": "ask.answered",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0001",
+              "type": "ask.answered",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "ask": { "fixture": "ask.answered" } },
+              "ask": { "fixture": "ask.answered" },
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "ask.expired",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,pHtHk6OY4tEqyLZqUmxvFY11tgpdH+C8WFK4rTGUOS0="
+          },
+          "payload": "{\"type\":\"ask.expired\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"ask\":{\"id\":\"0193f0a9-1111-7aaa-8bbb-000000000001\",\"post_id\":\"0193f0a9-2222-7aaa-8bbb-000000000002\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"kind\":\"deploy\",\"title\":\"Ship v2.4.1 to production?\",\"text\":null,\"questions\":[{\"key\":\"confirm\",\"options\":[{\"key\":\"approve\",\"label\":\"Approve\",\"recommended\":true},{\"key\":\"deny\",\"label\":\"Deny\"}]}],\"ref\":null,\"metadata\":null,\"tags\":[],\"tone\":\"neutral\",\"status\":\"expired\",\"expires_at\":\"2026-12-03T05:21:07Z\",\"answer\":null,\"cancelled_at\":null,\"cancelled_by\":null,\"created_at\":\"2026-12-03T04:21:07Z\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0002",
+              "type": "ask.expired",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "ask": { "fixture": "ask.answered", "merge": { "answer": null, "status": "expired" } } },
+              "ask": { "fixture": "ask.answered", "merge": { "answer": null, "status": "expired" } },
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "ask.cancelled",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0003",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,iyXCKhGBDVNuHQpUZEzF8E7i315/a9pd+KNodG1EPX4="
+          },
+          "payload": "{\"type\":\"ask.cancelled\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"ask\":{\"id\":\"0193f0a9-1111-7aaa-8bbb-000000000001\",\"post_id\":\"0193f0a9-2222-7aaa-8bbb-000000000002\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"kind\":\"deploy\",\"title\":\"Ship v2.4.1 to production?\",\"text\":null,\"questions\":[{\"key\":\"confirm\",\"options\":[{\"key\":\"approve\",\"label\":\"Approve\",\"recommended\":true},{\"key\":\"deny\",\"label\":\"Deny\"}]}],\"ref\":null,\"metadata\":null,\"tags\":[],\"tone\":\"neutral\",\"status\":\"cancelled\",\"expires_at\":\"2026-12-03T05:21:07Z\",\"answer\":null,\"cancelled_at\":\"2026-12-03T04:22:40Z\",\"cancelled_by\":\"member\",\"created_at\":\"2026-12-03T04:21:07Z\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0003",
+              "type": "ask.cancelled",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "ask": {
+                  "fixture": "ask.answered",
+                  "merge": {
+                    "answer": null,
+                    "status": "cancelled",
+                    "cancelled_at": "2026-12-03T04:22:40Z",
+                    "cancelled_by": "member"
+                  }
+                }
+              },
+              "ask": {
+                "fixture": "ask.answered",
+                "merge": {
+                  "answer": null,
+                  "status": "cancelled",
+                  "cancelled_at": "2026-12-03T04:22:40Z",
+                  "cancelled_by": "member"
+                }
+              },
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "ask.escalated",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0004",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,qkt1Eh71VluyezbP/tx22I2WKzc6bE5S/gr45s6zA2Q="
+          },
+          "payload": "{\"type\":\"ask.escalated\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"step\":\"channel\",\"ask\":{\"id\":\"0193f0a9-1111-7aaa-8bbb-000000000001\",\"post_id\":\"0193f0a9-2222-7aaa-8bbb-000000000002\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"kind\":\"deploy\",\"title\":\"Ship v2.4.1 to production?\",\"text\":null,\"questions\":[{\"key\":\"confirm\",\"options\":[{\"key\":\"approve\",\"label\":\"Approve\",\"recommended\":true},{\"key\":\"deny\",\"label\":\"Deny\"}]}],\"ref\":null,\"metadata\":null,\"tags\":[],\"tone\":\"neutral\",\"status\":\"pending\",\"expires_at\":\"2026-12-03T05:21:07Z\",\"answer\":null,\"cancelled_at\":null,\"cancelled_by\":null,\"created_at\":\"2026-12-03T04:21:07Z\",\"escalation\":{\"step\":\"channel\",\"escalated_at\":\"2026-12-03T04:22:40Z\",\"stand_in_notified_at\":null,\"stand_in_skipped_reason\":null}}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0004",
+              "type": "ask.escalated",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "step": "channel",
+                "ask": {
+                  "fixture": "ask.answered",
+                  "merge": {
+                    "answer": null,
+                    "status": "pending",
+                    "escalation": {
+                      "step": "channel",
+                      "escalated_at": "2026-12-03T04:22:40Z",
+                      "stand_in_notified_at": null,
+                      "stand_in_skipped_reason": null
+                    }
+                  }
+                }
+              },
+              "ask": {
+                "fixture": "ask.answered",
+                "merge": {
+                  "answer": null,
+                  "status": "pending",
+                  "escalation": {
+                    "step": "channel",
+                    "escalated_at": "2026-12-03T04:22:40Z",
+                    "stand_in_notified_at": null,
+                    "stand_in_skipped_reason": null
+                  }
+                }
+              },
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "run.ended",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0005",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,5RHXh2Z2paekfEcknfuPkOYmVHZ/JV0VkViwazarfxo="
+          },
+          "payload": "{\"type\":\"run.ended\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"run\":{\"id\":\"0193f0a9-5555-7aaa-8bbb-000000000001\",\"post_id\":\"0193f0a9-2222-7aaa-8bbb-000000000005\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"run_key\":\"deploy:api/8841\",\"title\":\"Deploy api v2.4.1\",\"status\":\"succeeded\",\"seq\":7,\"step_index\":5,\"step_count\":5,\"step_label\":\"Done\",\"progress\":100,\"result_text\":\"Live in 3 regions\",\"started_at\":\"2026-12-03T04:21:07Z\",\"last_update_at\":\"2026-12-03T04:29:00Z\",\"ended_at\":\"2026-12-03T04:30:00Z\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0005",
+              "type": "run.ended",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "run": { "fixture": "run.succeeded" } },
+              "ask": null,
+              "run": { "fixture": "run.succeeded" }
+            }
+          }
+        },
+        {
+          "title": "post.confirmed",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0006",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,LhhDqTfZRZQbUzgcjvD2XCYHylbRHsMtG/sIVB0F2C0="
+          },
+          "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0006",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "post": {
+                  "id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+                  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+                  "collapse_key": "deploy:api",
+                  "event": "deploy.failed",
+                  "tags": ["deploy", "production"],
+                  "tone": "error"
+                },
+                "confirmed_at": "2026-12-03T04:22:40Z",
+                "recipients": 4
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "post.on_it",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0007",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,GN0mxMs5IovS5Q0B7OS5IbhssM5k45h922cb7zsaYoA="
+          },
+          "payload": "{\"type\":\"post.on_it\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"user\":{\"user_id\":\"0193f0a9-6666-7aaa-8bbb-000000000001\",\"first_name\":\"Dana\",\"last_name\":\"Wright\"},\"on_it_at\":\"2026-12-03T04:22:40Z\"}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0007",
+              "type": "post.on_it",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "post": {
+                  "id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+                  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+                  "collapse_key": "deploy:api",
+                  "event": "deploy.failed",
+                  "tags": ["deploy", "production"],
+                  "tone": "error"
+                },
+                "user": { "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001", "first_name": "Dana", "last_name": "Wright" },
+                "on_it_at": "2026-12-03T04:22:40Z"
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "post.resolved",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0008",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,Jmi4ioCAZUHtuVZQmqGKz9g8djviYRZfTuNIrBcPtWw="
+          },
+          "payload": "{\"type\":\"post.resolved\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"resolved_at\":\"2026-12-03T04:22:40Z\",\"resolved_by\":{\"type\":\"api_key\",\"id\":\"0193f0a9-4444-7aaa-8bbb-000000000001\",\"name\":\"CI\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0008",
+              "type": "post.resolved",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "post": {
+                  "id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+                  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+                  "collapse_key": "deploy:api",
+                  "event": "deploy.failed",
+                  "tags": ["deploy", "production"],
+                  "tone": "error"
+                },
+                "resolved_at": "2026-12-03T04:22:40Z",
+                "resolved_by": { "type": "api_key", "id": "0193f0a9-4444-7aaa-8bbb-000000000001", "name": "CI" }
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "connection.created",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0009",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,/b95dEr0Te5ovQILVjAvvObqA4wQMcGjJR0QnlYSWvc="
+          },
+          "payload": "{\"type\":\"connection.created\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"connection\":{\"id\":\"0193f0a9-7777-7aaa-8bbb-000000000001\",\"status\":\"active\",\"mode\":\"live\",\"external_ref\":\"user_8841\",\"capabilities_granted\":[\"post\",\"ask\"],\"allow_urgent\":false,\"revoked_by\":null,\"revoked_at\":null,\"created_at\":\"2026-12-03T04:20:00Z\"},\"link_id\":\"0193f0a9-bbbb-7aaa-8bbb-000000000001\"}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0009",
+              "type": "connection.created",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "connection": {
+                  "id": "0193f0a9-7777-7aaa-8bbb-000000000001",
+                  "status": "active",
+                  "mode": "live",
+                  "external_ref": "user_8841",
+                  "capabilities_granted": ["post", "ask"],
+                  "allow_urgent": false,
+                  "revoked_by": null,
+                  "revoked_at": null,
+                  "created_at": "2026-12-03T04:20:00Z"
+                },
+                "link_id": "0193f0a9-bbbb-7aaa-8bbb-000000000001"
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "connection.paused",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0010",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,a6VVSo2kH6hsnHnbzX4iSkA5qHn0nx98hzRm/QgqFvU="
+          },
+          "payload": "{\"type\":\"connection.paused\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"connection\":{\"id\":\"0193f0a9-7777-7aaa-8bbb-000000000001\",\"status\":\"paused\",\"mode\":\"live\",\"external_ref\":\"user_8841\",\"capabilities_granted\":[\"post\",\"ask\"],\"allow_urgent\":false,\"revoked_by\":null,\"revoked_at\":null,\"created_at\":\"2026-12-03T04:20:00Z\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0010",
+              "type": "connection.paused",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "connection": {
+                  "id": "0193f0a9-7777-7aaa-8bbb-000000000001",
+                  "status": "paused",
+                  "mode": "live",
+                  "external_ref": "user_8841",
+                  "capabilities_granted": ["post", "ask"],
+                  "allow_urgent": false,
+                  "revoked_by": null,
+                  "revoked_at": null,
+                  "created_at": "2026-12-03T04:20:00Z"
+                }
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "connection.resumed",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0011",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,wXUYxglQKE4rshqUMsEar8TmNdwW8/nE2shOzUwwx3k="
+          },
+          "payload": "{\"type\":\"connection.resumed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"connection\":{\"id\":\"0193f0a9-7777-7aaa-8bbb-000000000001\",\"status\":\"active\",\"mode\":\"live\",\"external_ref\":\"user_8841\",\"capabilities_granted\":[\"post\",\"ask\"],\"allow_urgent\":false,\"revoked_by\":null,\"revoked_at\":null,\"created_at\":\"2026-12-03T04:20:00Z\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0011",
+              "type": "connection.resumed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "connection": {
+                  "id": "0193f0a9-7777-7aaa-8bbb-000000000001",
+                  "status": "active",
+                  "mode": "live",
+                  "external_ref": "user_8841",
+                  "capabilities_granted": ["post", "ask"],
+                  "allow_urgent": false,
+                  "revoked_by": null,
+                  "revoked_at": null,
+                  "created_at": "2026-12-03T04:20:00Z"
+                }
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "connection.revoked",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0012",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,qD9qDrdX2Mjkc0APqiLxVGkxcrSKElP5kK9vgb109X0="
+          },
+          "payload": "{\"type\":\"connection.revoked\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"connection\":{\"id\":\"0193f0a9-7777-7aaa-8bbb-000000000001\",\"status\":\"revoked\",\"mode\":\"live\",\"external_ref\":\"user_8841\",\"capabilities_granted\":[\"post\",\"ask\"],\"allow_urgent\":false,\"revoked_by\":\"user\",\"revoked_at\":\"2026-12-03T04:22:40Z\",\"created_at\":\"2026-12-03T04:20:00Z\"}}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0012",
+              "type": "connection.revoked",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": {
+                "connection": {
+                  "id": "0193f0a9-7777-7aaa-8bbb-000000000001",
+                  "status": "revoked",
+                  "mode": "live",
+                  "external_ref": "user_8841",
+                  "capabilities_granted": ["post", "ask"],
+                  "allow_urgent": false,
+                  "revoked_by": "user",
+                  "revoked_at": "2026-12-03T04:22:40Z",
+                  "created_at": "2026-12-03T04:20:00Z"
+                }
+              },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "app.suspended",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0013",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,xJRRKHe1neJxNvJKpBrF/r84cmRNOHnjWpjAHg38I78="
+          },
+          "payload": "{\"type\":\"app.suspended\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"app_id\":\"0193f0a9-aaaa-7aaa-8bbb-000000000001\",\"reason\":\"reports\"}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0013",
+              "type": "app.suspended",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "app_id": "0193f0a9-aaaa-7aaa-8bbb-000000000001", "reason": "reports" },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "app.restored",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0014",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,C6lUFND+xm4OEqZGXwcF+pYPLXVFLywTCqEX2G4nJ7w="
+          },
+          "payload": "{\"type\":\"app.restored\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"app_id\":\"0193f0a9-aaaa-7aaa-8bbb-000000000001\",\"reason\":null}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0014",
+              "type": "app.restored",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "app_id": "0193f0a9-aaaa-7aaa-8bbb-000000000001", "reason": null },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "endpoint.verify",
+          "headers": {
+            "Webhook-Id": "msg_2fKitEvent0015",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,ujA4owOBuO4alj7O5hNFtiY4vGLXrI9YBUzAz7yAfew="
+          },
+          "payload": "{\"type\":\"endpoint.verify\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"endpoint_id\":\"0193f0a9-8888-7aaa-8bbb-000000000001\"}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitEvent0015",
+              "type": "endpoint.verify",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "endpoint_id": "0193f0a9-8888-7aaa-8bbb-000000000001" },
+              "ask": null,
+              "run": null
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "webhook.two-signatures-second-matches",
       "title": "Secret roll: the first v1 entry is from the old secret, the second from ours; the event is returned",
       "since": "1.0.0",
@@ -13,7 +450,431 @@
         "Webhook-Signature": "v1,SokNhK7/7GuFkK7lysD8AwM3NoZVbxFAFVkc2qVK2Ww= v1,9vS+2fsnITCK7lwwvB8bMNbFBcJ/wb9YqFinvctVSqA="
       },
       "payload": "{\"type\":\"ask.answered\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"ask\":{\"id\":\"0193f0a9-1111-7aaa-8bbb-000000000001\",\"status\":\"answered\"}}}",
-      "expect": { "ok": true, "result": { "id": "msg_2fKitExample0001", "type": "ask.answered", "timestamp": "2026-12-03T04:22:40Z" } }
+      "expect": {
+        "ok": true,
+        "result": { "id": "msg_2fKitExample0001", "type": "ask.answered", "timestamp": "2026-12-03T04:22:40Z" }
+      }
+    },
+    {
+      "id": "webhook.wrong-secret",
+      "title": "Signed with another secret",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,8/YUPE1leQQ3Hjvb0Ysdx4tF27oplPTaoAMn3OO7Lko="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "expect": { "ok": false, "error": { "type": "webhook", "reason": "no_matching_signature" } }
+    },
+    {
+      "id": "webhook.body-changed",
+      "title": "One byte of the body is not the one that was signed",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":5}}",
+      "expect": { "ok": false, "error": { "type": "webhook", "reason": "no_matching_signature" } }
+    },
+    {
+      "id": "webhook.time",
+      "title": "The time may be 300 s off to either side, and no more",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        {
+          "title": "301 s old",
+          "now": 1796272061,
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "timestamp_out_of_tolerance" } }
+        },
+        {
+          "title": "300 s old",
+          "now": 1796272060,
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        },
+        {
+          "title": "301 s ahead",
+          "now": 1796271459,
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "timestamp_out_of_tolerance" } }
+        },
+        {
+          "title": "300 s ahead",
+          "now": 1796271460,
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "webhook.missing-header",
+      "title": "Each of the three headers is needed",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        {
+          "title": "no Webhook-Id",
+          "headers": {
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "missing_header" } }
+        },
+        {
+          "title": "no Webhook-Timestamp",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "missing_header" } }
+        },
+        {
+          "title": "no Webhook-Signature",
+          "headers": { "Webhook-Id": "msg_2fKitExample0002", "Webhook-Timestamp": "1796271760" },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "missing_header" } }
+        },
+        {
+          "title": "an empty Webhook-Signature",
+          "headers": { "Webhook-Id": "msg_2fKitExample0002", "Webhook-Timestamp": "1796271760", "Webhook-Signature": "" },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "missing_header" } }
+        }
+      ]
+    },
+    {
+      "id": "webhook.bad-timestamp",
+      "title": "The time is 1 to 15 digits and nothing else, also when it was signed like that",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        {
+          "title": "a word",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "yesterday",
+            "Webhook-Signature": "v1,6CSlvwSca++nY3WSiGYyUx+5y/m4OXJp04jDLcMVv6g="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_timestamp" } }
+        },
+        {
+          "title": "a date",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "2026-12-03T04:22:40Z",
+            "Webhook-Signature": "v1,UCcNJt8I3HO8lDCac91hK8Yxl9zAdM0Oh4+OCMQ51/Y="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_timestamp" } }
+        },
+        {
+          "title": "a sign in front",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "+1796271760",
+            "Webhook-Signature": "v1,EWhg1ju89iK0KrTI8Pjp85UTFEE0vGA+o0j9wMqC3Ig="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_timestamp" } }
+        },
+        {
+          "title": "part of a second",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760.5",
+            "Webhook-Signature": "v1,oe2brkVSb5DOGc93gTVl5sucydNCsZuMAg3wmItQoFU="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_timestamp" } }
+        },
+        {
+          "title": "16 digits",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "0000001796271760",
+            "Webhook-Signature": "v1,n97Guz2N/0vzWKhtsNLHPHE1kfHwejZHIkBXZjM2gXo="
+          },
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_timestamp" } }
+        }
+      ]
+    },
+    {
+      "id": "webhook.other-version",
+      "title": "An entry with another version, or one that is not base64, is passed over",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v2,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        { "title": "only v2", "expect": { "ok": false, "error": { "type": "webhook", "reason": "no_matching_signature" } } },
+        {
+          "title": "v2 and a v1 that is not base64, then the good one",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v2,AAAA v1,*** v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+          },
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "webhook.secret-without-prefix",
+      "title": "The secret works without whsec_ in front",
+      "since": "1.0.0",
+      "secret": "a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "msg_2fKitExample0002",
+          "type": "post.confirmed",
+          "timestamp": "2026-12-03T04:22:40Z",
+          "data": { "recipients": 4 }
+        }
+      }
+    },
+    {
+      "id": "webhook.secret-not-base64",
+      "title": "A secret that is not base64, or empty, is refused",
+      "since": "1.0.0",
+      "secret": "whsec_not*base64",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        { "title": "not base64", "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_secret" } } },
+        {
+          "title": "nothing after whsec_",
+          "secret": "whsec_",
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_secret" } }
+        }
+      ]
+    },
+    {
+      "id": "webhook.header-names-any-case",
+      "title": "Header names count in any case",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        {
+          "title": "small letters",
+          "headers": {
+            "webhook-id": "msg_2fKitExample0002",
+            "webhook-timestamp": "1796271760",
+            "webhook-signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+          },
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        },
+        {
+          "title": "capitals",
+          "headers": {
+            "WEBHOOK-ID": "msg_2fKitExample0002",
+            "WEBHOOK-TIMESTAMP": "1796271760",
+            "WEBHOOK-SIGNATURE": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+          },
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "webhook.raw-bytes",
+      "title": "The body is checked byte for byte: letters outside ASCII, odd spacing, a line break at the end",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,16bdXH8D7AS1X/U4nlf2vUydKAC6RY89bqmHcu1B+R8="
+      },
+      "payload": "{ \"type\" : \"post.on_it\",\n\t\"timestamp\":\"2026-12-03T04:22:40Z\" , \"data\":{\"user\":{\"first_name\":\"Zoë\",\"last_name\":\"\\u0141ukasz ✓ 🚀\"},  \"note\":\"a\\/b\" } }\n",
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "msg_2fKitExample0002",
+          "type": "post.on_it",
+          "timestamp": "2026-12-03T04:22:40Z",
+          "data": { "user": { "first_name": "Zoë", "last_name": "Łukasz ✓ 🚀" }, "note": "a/b" },
+          "ask": null,
+          "run": null
+        }
+      }
+    },
+    {
+      "id": "webhook.unknown-event",
+      "title": "An event type nobody knows yet is returned like any other",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,YDGjaKuM+zTlPAZU3xu3KKbafV7JQyaSxbqu/oiJIVw="
+      },
+      "payload": "{\"type\":\"post.archived\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"archived_at\":\"2026-12-03T04:22:40Z\"}}",
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "msg_2fKitExample0002",
+          "type": "post.archived",
+          "timestamp": "2026-12-03T04:22:40Z",
+          "data": {
+            "post": {
+              "id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+              "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+              "collapse_key": "deploy:api",
+              "event": "deploy.failed",
+              "tags": ["deploy", "production"],
+              "tone": "error"
+            },
+            "archived_at": "2026-12-03T04:22:40Z"
+          },
+          "ask": null,
+          "run": null
+        }
+      }
+    },
+    {
+      "id": "webhook.not-an-event",
+      "title": "Well signed, but the body is no JSON object with a text type",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,CfTijSqw1BXhPhDpYepvv77Xl3ScWuVJloXYL58cxZ4="
+      },
+      "payload": "not json",
+      "steps": [
+        { "title": "not JSON", "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_payload" } } },
+        {
+          "title": "a list",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,VybqGbk3P48RnglwhAdK5rO0ssyC1Jv7GbVjKdkik54="
+          },
+          "payload": "[]",
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_payload" } }
+        },
+        {
+          "title": "no type",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,D8LaXnyBIC0/HXGXCOjKDmwk3bGzzt4Vyf6JSxI8jT8="
+          },
+          "payload": "{\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{}}",
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_payload" } }
+        },
+        {
+          "title": "a type that is a number",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,B0HFo5MSTS2dR4au5GkQfpsLJnwuX8CVOiwRiVZgreg="
+          },
+          "payload": "{\"type\":7,\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{}}",
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_payload" } }
+        }
+      ]
     }
   ]
 }

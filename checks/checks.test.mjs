@@ -74,7 +74,9 @@ for (const [what, change, says] of [
   ["two bodies in one answer", (k) => (caseOf(k, RETRY).timeline[0].respond.text = "x"), /respond/],
   ["a fixture that does not exist", (k) => (caseOf(k, RETRY).expect.result.fixture = "post.none"), /post\.none\.json is used by a case and does not exist/],
   ["a fixture nobody uses", (k) => k.fixtures.push({ ...k.fixtures[0], name: "ask.old", path: "fixtures/ask.old.json" }), /ask\.old\.json: no case uses it/],
-  ["a fixture the contract does not allow", (k) => (k.fixtures[0].data.status = "waiting"), /"waiting" is not one of pending/],
+  ["a fixture the contract does not allow", (k) => (k.fixtures.find((f) => f.name === "ask.pending").data.status = "waiting"), /"waiting" is not one of pending/],
+  ["a value Go cannot tell from a missing one", (k) => (k.fixtures.find((f) => f.name === "ask.pending").data.questions[0].multi = false), /ask\.pending\.json: questions\.multi is false, which Go reads/],
+  ["the same in the arguments of a call", (k) => (caseOf(k, "asks.create").steps[0].call.args.body.questions[0].options[1].recommended = false), /options\.recommended is false/],
   ["a webhook vector without a clock", (k) => delete k.vectors.vectors[0].now, /has no "now"/],
 ]) {
   test(`lint finds ${what}`, () => {

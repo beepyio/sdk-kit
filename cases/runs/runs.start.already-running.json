@@ -1,0 +1,24 @@
+{
+  "id": "runs.start.already-running",
+  "title": "A run with this key is running already: 200 reads as replayed, without a header",
+  "since": "1.0.0",
+  "ops": ["runs.start"],
+  "call": { "op": "runs.start", "args": { "body": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" } } },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/runs",
+        "headers": {
+          "idempotency-key": {
+            "capture": "key1",
+            "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "json": { "run_key": "deploy:api/8841", "title": "Deploy api v2.4.1" }
+      },
+      "respond": { "status": 200, "fixture": "run.running" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "run.running" }, "replayed": true }
+}

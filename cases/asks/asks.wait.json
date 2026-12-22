@@ -1,0 +1,77 @@
+{
+  "id": "asks.wait",
+  "title": "One wait call: when to call again comes from the body, else from the header, and a failure is not tried again",
+  "since": "1.0.0",
+  "ops": ["asks.wait"],
+  "steps": [
+    {
+      "title": "retry_after_s of the body wins over the header",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "headers": { "retry-after": "9" }, "fixture": "ask.pending" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "ask.pending" } }
+    },
+    {
+      "title": "the header fills in for the body",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "headers": { "retry-after": "7" },
+            "fixture": "ask.pending",
+            "merge": { "retry_after_s": null }
+          }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "ask.pending", "merge": { "retry_after_s": 7 } } }
+    },
+    {
+      "title": "a header of 0 says nothing",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 200,
+            "headers": { "retry-after": "0" },
+            "fixture": "ask.pending",
+            "merge": { "retry_after_s": null }
+          }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "ask.pending", "merge": { "retry_after_s": null } } }
+    },
+    {
+      "title": "answered",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "fixture": "ask.answered" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "ask.answered" } }
+    },
+    {
+      "title": "a 503 is returned at once",
+      "call": { "op": "asks.wait", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": {
+            "status": 503,
+            "headers": { "retry-after": "3" },
+            "problem": { "code": "service_unavailable", "title": "Try again.", "status": 503 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 503, "code": "service_unavailable", "retry_after_s": 3 } }
+    }
+  ]
+}

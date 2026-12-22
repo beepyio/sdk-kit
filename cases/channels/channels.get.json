@@ -1,0 +1,14 @@
+{
+  "id": "channels.get",
+  "title": "Reads one channel",
+  "since": "1.0.0",
+  "ops": ["channels.get"],
+  "call": { "op": "channels.get", "args": { "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/channels/0193f0a9-3333-7aaa-8bbb-000000000001" },
+      "respond": { "status": 200, "fixture": "channel.api" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "channel.api" } }
+}

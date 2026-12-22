@@ -363,7 +363,7 @@
       }
     },
     "vector_with_steps": {
-      "description": "One message checked in several ways: a step names only what differs from the vector.",
+      "description": "Several checks of one kind: a step names only what differs from the vector.",
       "type": "object",
       "required": ["id", "title", "since", "secret", "tolerance_s", "now", "headers", "payload", "steps"],
       "additionalProperties": false,
@@ -385,8 +385,10 @@
             "additionalProperties": false,
             "properties": {
               "title": { "$ref": "#/$defs/title" },
+              "secret": { "type": "string" },
               "now": { "type": "integer" },
               "headers": { "$ref": "#/$defs/webhook_headers" },
+              "payload": { "type": "string" },
               "expect": { "$ref": "#/$defs/expect" }
             }
           }

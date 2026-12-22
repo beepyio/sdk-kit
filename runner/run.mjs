@@ -44,6 +44,18 @@ export function itemsOf(kit) {
   return [...cases, ...vectors];
 }
 
+/** The arguments of `approved` with each fixture they name put in its place: the driver gets whole asks. */
+function filledArgs({ op, args }, fixtures) {
+  if (op !== "approved") return args;
+  const fill = (v) => (typeof v?.fixture === "string" ? { ...fixtures.get(v.fixture), ...v.merge } : v);
+  const { ask, result } = args;
+  return {
+    ...args,
+    ...(ask === undefined ? {} : { ask: fill(ask) }),
+    ...(result === undefined ? {} : { result: { ...result, ask: fill(result.ask) } }),
+  };
+}
+
 function helloFindings(kit, hello) {
   const known = kit.interface.ops.map((o) => o.op);
   const found = [];
@@ -124,7 +136,7 @@ async function play(item, { keeper, mock, fixtures, userAgent }) {
         client: { api_key: apiKey, ...options },
         now_ms: nowMs,
         op: step.call.op,
-        args: step.call.args,
+        args: filledArgs(step.call, fixtures),
       });
       if (answer.id !== id) say(hard, [`the driver answered for ${JSON.stringify(answer.id)}`]);
       const isHard = answer.error?.type === "driver" || holdsKey(answer, apiKey);

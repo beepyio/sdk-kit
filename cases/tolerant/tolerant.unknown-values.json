@@ -1,0 +1,50 @@
+{
+  "id": "tolerant.unknown-values",
+  "title": "Values no list has yet are sent, kept and given back unchanged",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": {
+    "op": "posts.create",
+    "args": { "body": { "title": "Deploy finished", "priority": "critical", "tone": "festive" } }
+  },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": {
+          "idempotency-key": {
+            "capture": "key1",
+            "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "json": { "title": "Deploy finished", "priority": "critical", "tone": "festive" }
+      },
+      "respond": {
+        "status": 201,
+        "fixture": "post-write-result.created",
+        "merge": {
+          "priority": "critical",
+          "tone": "festive",
+          "status": "archived",
+          "outcome": "merged",
+          "sender": { "type": "robot", "id": "0193f0a9-4444-7aaa-8bbb-000000000001", "name": "CI" }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "result": {
+      "fixture": "post-write-result.created",
+      "merge": {
+        "priority": "critical",
+        "tone": "festive",
+        "status": "archived",
+        "outcome": "merged",
+        "sender": { "type": "robot", "id": "0193f0a9-4444-7aaa-8bbb-000000000001", "name": "CI" }
+      }
+    },
+    "replayed": false
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "key.revoke.lost-answer",
+  "title": "The first answer is lost and the second try finds the key gone: the revoke is done",
+  "since": "1.0.0",
+  "ops": ["key.revoke"],
+  "steps": [
+    {
+      "title": "401 invalid_api_key on the second try is success",
+      "call": { "op": "key.revoke", "args": {} },
+      "timeline": [
+        { "request": { "method": "POST", "path": "/v1/key/revoke" }, "respond": { "drop": true } },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": { "method": "POST", "path": "/v1/key/revoke" },
+          "respond": {
+            "status": 401,
+            "problem": { "code": "invalid_api_key", "title": "The API key is not valid.", "status": 401 }
+          }
+        }
+      ],
+      "expect": { "ok": true, "result": null, "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }] }
+    },
+    {
+      "title": "on the first try it is an error",
+      "call": { "op": "key.revoke", "args": {} },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/key/revoke" },
+          "respond": {
+            "status": 401,
+            "problem": { "code": "invalid_api_key", "title": "The API key is not valid.", "status": 401 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 401, "code": "invalid_api_key" } }
+    }
+  ]
+}

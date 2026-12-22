@@ -1,0 +1,117 @@
+{
+  "id": "request.get",
+  "title": "A raw read of an operation without a method: the same key, retries and errors",
+  "since": "1.0.0",
+  "ops": ["request"],
+  "steps": [
+    {
+      "title": "with a query",
+      "call": {
+        "op": "request",
+        "args": {
+          "method": "GET",
+          "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/delivery",
+          "query": { "limit": 2, "cursor": "bmV3ZXI+MTc5NjI3/w==" }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/delivery",
+            "query": { "limit": 2, "cursor": "bmV3ZXI+MTc5NjI3/w==" }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "x-request-id": "req_r1" },
+            "json": {
+              "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+              "recipients": 2,
+              "data": [{ "state": "confirmed" }],
+              "next_cursor": null
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "status": 200,
+          "headers": { "x-request-id": "req_r1" },
+          "json": {
+            "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+            "recipients": 2,
+            "data": [{ "state": "confirmed" }],
+            "next_cursor": null
+          }
+        }
+      }
+    },
+    {
+      "title": "tried again after a 503",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" },
+          "respond": { "status": 503, "problem": { "code": "service_unavailable", "title": "Try again.", "status": 503 } }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" },
+          "respond": {
+            "status": 200,
+            "json": {
+              "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+              "body_type": "json",
+              "content_type": "application/json",
+              "language": null,
+              "raw": "{\"exit_code\":1}",
+              "size_bytes": 15
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "status": 200,
+          "json": {
+            "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+            "body_type": "json",
+            "content_type": "application/json",
+            "language": null,
+            "raw": "{\"exit_code\":1}",
+            "size_bytes": 15
+          }
+        },
+        "retries": [{ "code": "service_unavailable", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "an error is the same API error",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" },
+          "respond": {
+            "status": 404,
+            "headers": { "x-request-id": "req_r2" },
+            "problem": { "code": "not_found", "title": "There is no such post.", "status": 404 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 404, "code": "not_found", "request_id": "req_r2" } }
+    },
+    {
+      "title": "a 200 that is not JSON is an error",
+      "call": { "op": "request", "args": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/body" },
+          "respond": { "status": 200, "headers": { "content-type": "text/html" }, "text": "<html></html>" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    }
+  ]
+}

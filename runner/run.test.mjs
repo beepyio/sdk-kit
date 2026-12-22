@@ -215,3 +215,11 @@ test("the key is found anywhere in an answer, also a piece of a bad one", () => 
   assert.ok(holdsKey({ result: { "bpy_test_a": 1 } }, " bpy_test_a "));
   assert.ok(!holdsKey({ result: "a post" }, ""));
 });
+
+test("a driver gets the whole ask where a case of approved names a fixture", async () => {
+  const { results } = await runKit({ kit, command: command("shows args"), only: "approved.table", limits: { hello: 10_000, answer: 1_000 } });
+  const shown = results[0].why.join("\n");
+  assert.match(shown, /"answer":\{"answers":\{"confirm":\{"options":\["approve"\]/);
+  assert.match(shown, /"question":"ship"/);
+  assert.doesNotMatch(shown, /fixture|merge/);
+});

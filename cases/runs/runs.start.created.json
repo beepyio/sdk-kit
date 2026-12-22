@@ -1,0 +1,47 @@
+{
+  "id": "runs.start.created",
+  "title": "Starts a run with every field and a new idempotency key: 201 is a new run",
+  "since": "1.0.0",
+  "ops": ["runs.start"],
+  "call": {
+    "op": "runs.start",
+    "args": {
+      "body": {
+        "run_key": "deploy:api/8841",
+        "title": "Deploy api v2.4.1",
+        "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+        "text": "Started by Dana",
+        "url": "https://ci.example.com/runs/42",
+        "priority": "low",
+        "step_count": 5,
+        "step_label": "Build"
+      }
+    }
+  },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/runs",
+        "headers": {
+          "idempotency-key": {
+            "capture": "key1",
+            "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "json": {
+          "run_key": "deploy:api/8841",
+          "title": "Deploy api v2.4.1",
+          "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+          "text": "Started by Dana",
+          "url": "https://ci.example.com/runs/42",
+          "priority": "low",
+          "step_count": 5,
+          "step_label": "Build"
+        }
+      },
+      "respond": { "status": 201, "fixture": "run.running" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "run.running" }, "replayed": false }
+}

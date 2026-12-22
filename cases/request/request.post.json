@@ -1,0 +1,121 @@
+{
+  "id": "request.post",
+  "title": "A raw write is tried again only with an idempotency key; a DELETE always is",
+  "since": "1.0.0",
+  "ops": ["request"],
+  "steps": [
+    {
+      "title": "no key: none is made, and a 500 is final",
+      "call": {
+        "op": "request",
+        "args": {
+          "method": "POST",
+          "path": "/v1/connect/links",
+          "json": { "external_ref": "user_8841", "capabilities": ["post", "ask"] }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/connect/links",
+            "json": { "external_ref": "user_8841", "capabilities": ["post", "ask"] }
+          },
+          "respond": {
+            "status": 500,
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 500, "code": "internal_error" } }
+    },
+    {
+      "title": "with a key: tried again with it",
+      "call": {
+        "op": "request",
+        "args": {
+          "method": "POST",
+          "path": "/v1/connect/links",
+          "json": { "external_ref": "user_8841", "capabilities": ["post", "ask"] },
+          "idempotency_key": "link:user_8841"
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/connect/links",
+            "headers": { "idempotency-key": "link:user_8841" },
+            "json": { "external_ref": "user_8841", "capabilities": ["post", "ask"] }
+          },
+          "respond": {
+            "status": 500,
+            "problem": { "code": "internal_error", "title": "Something went wrong.", "status": 500 }
+          }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/connect/links",
+            "headers": { "idempotency-key": "link:user_8841" },
+            "json": { "external_ref": "user_8841", "capabilities": ["post", "ask"] }
+          },
+          "respond": {
+            "status": 201,
+            "json": {
+              "id": "0193f0a9-bbbb-7aaa-8bbb-000000000001",
+              "url": "https://beepy.example/c/example",
+              "match_code": "KTB-QZH",
+              "status": "pending",
+              "mode": "test",
+              "connection_id": null,
+              "external_ref": "user_8841",
+              "expires_at": "2026-12-03T04:36:07Z"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "status": 201,
+          "json": {
+            "id": "0193f0a9-bbbb-7aaa-8bbb-000000000001",
+            "url": "https://beepy.example/c/example",
+            "match_code": "KTB-QZH",
+            "status": "pending",
+            "mode": "test",
+            "connection_id": null,
+            "external_ref": "user_8841",
+            "expires_at": "2026-12-03T04:36:07Z"
+          }
+        },
+        "retries": [{ "code": "internal_error", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a DELETE without a key; 204 has no JSON",
+      "call": {
+        "op": "request",
+        "args": { "method": "DELETE", "path": "/v1/connect/connections/0193f0a9-7777-7aaa-8bbb-000000000001" }
+      },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/connect/connections/0193f0a9-7777-7aaa-8bbb-000000000001" },
+          "respond": { "status": 503, "problem": { "code": "service_unavailable", "title": "Try again.", "status": 503 } }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": { "method": "DELETE", "path": "/v1/connect/connections/0193f0a9-7777-7aaa-8bbb-000000000001" },
+          "respond": { "status": 204 }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "status": 204, "json": null },
+        "retries": [{ "code": "service_unavailable", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    }
+  ]
+}

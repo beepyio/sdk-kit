@@ -1,6 +1,6 @@
 {
   "id": "config.key-bad-character",
-  "title": "A key with a character a key never has is refused before any request, and the error does not hold the key; spaces at its ends are cut",
+  "title": "A key with a character a key never has is refused before any request, and the error does not hold the key; white space at its ends is cut",
   "since": "1.0.0",
   "ops": ["posts.create"],
   "steps": [
@@ -28,6 +28,28 @@
     {
       "title": "spaces at both ends",
       "client": { "api_key": "  bpy_test_example  " },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false }
+    },
+    {
+      "title": "a line break at its end, as in a file, and a tab in front",
+      "client": { "api_key": "\tbpy_test_example\r\n" },
       "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
       "timeline": [
         {

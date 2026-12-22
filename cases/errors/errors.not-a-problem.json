@@ -1,0 +1,102 @@
+{
+  "id": "errors.not-a-problem",
+  "title": "An answer that is no problem and not what the call returns: the code is http_ and the status",
+  "since": "1.0.0",
+  "ops": ["asks.get"],
+  "steps": [
+    {
+      "title": "tried again like any 5xx",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 502,
+            "headers": { "content-type": "text/html" },
+            "text": "<html><body><h1>502 Bad Gateway</h1></body></html>"
+          }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "fixture": "ask.pending" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending" },
+        "retries": [{ "code": "http_502", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "the error itself",
+      "client": { "max_tries": 1 },
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 502,
+            "headers": { "content-type": "text/html", "x-request-id": "req_h1" },
+            "text": "<html><body><h1>502 Bad Gateway</h1></body></html>"
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "api",
+          "status": 502,
+          "code": "http_502",
+          "problem": null,
+          "request_id": "req_h1",
+          "retry_after_s": null
+        }
+      }
+    },
+    {
+      "title": "a 200 that is a web page: an API error with its status, and final",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "headers": { "content-type": "text/html" }, "text": "<html></html>" }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "a 200 without a body",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200 }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "a 200 with a list where the ask should be",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "json": [] }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "JSON without a title is no problem either",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 403, "json": { "code": "forbidden", "message": "Forbidden" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 403, "code": "http_403", "problem": null } }
+    }
+  ]
+}

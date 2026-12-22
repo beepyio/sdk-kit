@@ -1,0 +1,18 @@
+{
+  "id": "0193f0a9-5555-7aaa-8bbb-000000000001",
+  "post_id": "0193f0a9-2222-7aaa-8bbb-000000000005",
+  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+  "run_key": "deploy:api/8841",
+  "dry_run": true,
+  "title": "Deploy api v2.4.1",
+  "status": "succeeded",
+  "seq": 7,
+  "step_index": 3,
+  "step_count": 5,
+  "step_label": "Migrate",
+  "progress": 60,
+  "result_text": "Live in 3 regions",
+  "started_at": "2026-12-03T04:21:07Z",
+  "last_update_at": "2026-12-03T04:29:00Z",
+  "ended_at": "2026-12-03T04:30:00Z"
+}

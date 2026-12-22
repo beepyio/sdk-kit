@@ -1,0 +1,28 @@
+{
+  "id": "asks.cancel.already-answered",
+  "title": "Cancelling an answered ask is a final 409, and the answered ask is readable in the problem",
+  "since": "1.0.0",
+  "ops": ["asks.cancel"],
+  "call": { "op": "asks.cancel", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+      "respond": {
+        "status": 409,
+        "headers": { "content-type": "application/problem+json" },
+        "fixture": "problem.ask-already-answered"
+      }
+    }
+  ],
+  "expect": {
+    "ok": false,
+    "error": {
+      "type": "api",
+      "status": 409,
+      "code": "ask_already_answered",
+      "problem": { "fixture": "problem.ask-already-answered" },
+      "request_id": "req_c1",
+      "retry_after_s": null
+    }
+  }
+}

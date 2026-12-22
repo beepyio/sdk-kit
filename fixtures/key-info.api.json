@@ -1,0 +1,23 @@
+{
+  "id": "0193f0a9-4444-7aaa-8bbb-000000000001",
+  "kind": "api",
+  "mode": "live",
+  "name": "CI",
+  "prefix": "bpy_live_",
+  "last4": "x7Qd",
+  "scopes": ["posts:write", "asks:write", "own:read"],
+  "workspace": { "id": "0193f0a9-9999-7aaa-8bbb-000000000001", "name": "Example", "plan_key": "pro" },
+  "app": null,
+  "channel_access": "all",
+  "channels": null,
+  "default_channel": null,
+  "reached_channels": [
+    { "id": "0193f0a9-3333-7aaa-8bbb-000000000001", "name": "Deploys", "recipients": "team", "default": false }
+  ],
+  "reached_count": 1,
+  "maker": { "id": "0193f0a9-6666-7aaa-8bbb-000000000001", "name": "Dana Wright", "email": null },
+  "origin": "panel",
+  "expires_at": null,
+  "rate_limit_per_minute": 60,
+  "usage": [{ "limit_key": "posts_month", "limit": null, "used": 0, "resets_at": null }]
+}

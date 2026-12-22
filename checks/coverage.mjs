@@ -89,7 +89,8 @@ function eventsAndCodes(kit) {
       return undefined; // a vector may carry a body that is not JSON on purpose
     }
   };
-  const shown = new Set([...kit.vectors.vectors.map((v) => typeOf(v.payload)), ...kit.fixtures.map((f) => f.data?.type)]);
+  const payloads = kit.vectors.vectors.flatMap((v) => [v.payload, ...stepsOf(v).map((step) => step.payload)]);
+  const shown = new Set([...payloads.map(typeOf), ...kit.fixtures.map((f) => f.data?.type)]);
   const codes = kit.contract.schemas.ErrorCode.enum;
   return [
     ...kit.contract.eventTypes.filter((t) => !shown.has(t)).map((t) => `event ${t} is in no vector and no fixture`),

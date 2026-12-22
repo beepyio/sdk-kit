@@ -1,0 +1,44 @@
+{
+  "id": "errors.validation",
+  "title": "422 is final; each wrong field is readable, and the request ID of the header wins",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": {
+          "idempotency-key": {
+            "capture": "key1",
+            "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": {
+        "status": 422,
+        "headers": { "x-request-id": "req_v1" },
+        "problem": {
+          "code": "validation_failed",
+          "title": "The request is not valid.",
+          "status": 422,
+          "request_id": "req_v2",
+          "errors": [{ "field": "title", "code": "too_long", "message": "The title is too long." }]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": false,
+    "error": {
+      "type": "api",
+      "status": 422,
+      "code": "validation_failed",
+      "request_id": "req_v1",
+      "retry_after_s": null,
+      "problem": { "errors": [{ "field": "title", "code": "too_long", "message": "The title is too long." }] }
+    }
+  }
+}

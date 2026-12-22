@@ -165,6 +165,24 @@ function fixtureFindings(kit) {
   return found;
 }
 
+/**
+ * An optional `""` or `false` in a type whose Go form is plain: a Go SDK cannot tell it from a missing field, so a case
+ * that holds one would fail an SDK that is right.
+ */
+function plainFindings(kit) {
+  const optional = (name) => kit.models.returned.find((t) => t.name === name)?.fields.filter((f) => f.optional).map((f) => f.name) ?? [];
+  const [question, option] = ["AskQuestion", "AskOption"].map(optional);
+  const zeros = (value, names, place) =>
+    names.filter((n) => value?.[n] === "" || value?.[n] === false).map((n) => `${place}.${n} is ${JSON.stringify(value[n])}, which Go reads like a missing field: leave it out`);
+  const list = (value) => (Array.isArray(value) ? value : []);
+  const walk = (value) => {
+    if (value === null || typeof value !== "object") return [];
+    const own = list(value.questions).flatMap((q) => [...zeros(q, question, "questions"), ...list(q?.options).flatMap((o) => zeros(o, option, "options"))]);
+    return [...own, ...Object.values(value).flatMap(walk)];
+  };
+  return [...kit.fixtures, ...kit.cases].flatMap(({ path, data }) => walk(data).map((w) => `${path}: ${w}`));
+}
+
 function licenceFindings(root) {
   return readdirSync(root, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && /\.(mjs|js|ts|sh)$/.test(e.name))
@@ -176,7 +194,7 @@ function licenceFindings(root) {
 
 /** Everything wrong in the kit's files, one text each. */
 export function lint(kit) {
-  return [...sourceFindings(kit), ...nameFindings(kit), ...caseFindings(kit), ...fixtureFindings(kit), ...licenceFindings(kit.root)];
+  return [...sourceFindings(kit), ...nameFindings(kit), ...caseFindings(kit), ...fixtureFindings(kit), ...plainFindings(kit), ...licenceFindings(kit.root)];
 }
 
 if (isMain(import.meta.url)) {

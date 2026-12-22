@@ -172,7 +172,9 @@ Three ops have arguments of their own:
 - **`result`** is the returned object written back with the **API's names**: `channel_id`, not `ChannelID`; `type`, not `type_`. Write
   each typed field from the object, never from the raw answer: that is how the kit sees that a field was read. Where an object has an
   `extra`, put its entries back beside the object's own fields. A field without a value is `null` or left out; the two are equal.
-  `false`, `0`, `""`, `[]` and `{}` are values: write them (in Go, no `omitempty` here).
+  `false`, `0`, `""`, `[]` and `{}` are values: write them (in Go, no `omitempty` here). One exception, in Go only: an optional field of
+  a type marked `"go_optional": "plain"` (`AskQuestion`, `AskOption`) that is `""` or `false` is left out, because the type cannot tell
+  it from a missing one. No case has such a value there.
 
 | The method returns | `result` |
 |---|---|
@@ -266,7 +268,8 @@ case means the fields it lists.
 
 When a case fails, open its file: it is the whole conversation. The form is in `checks/case.schema.json`.
 
-- `call`: the op and its arguments. `client`: options other than the defaults; `{mock}` in `base_url` stands for the mock's address.
+- `call`: the op and its arguments. An ask given to `approved` may be a `fixture` there; the driver gets the whole ask.
+- `client`: options other than the defaults; `{mock}` in `base_url` stands for the mock's address.
 - `timeline`: each `request` the SDK must send with the answer it gets (`respond`), and the sleeps between them (`sleep_s`, exact or
   from `min` to `max`).
 - A header is exact text, or `{"match": "<pattern>"}`, `{"capture": "<name>"}` (remember it; may also have a `match`),

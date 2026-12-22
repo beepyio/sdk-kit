@@ -6,6 +6,6 @@ useDefault = true
 [[allowlists]]
 description = "Made-up secrets of the webhook vectors"
 regexes = [
-  # decodes to "kit-example-key-not-a-real-one!!"
-  '''whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=''',
+  # decodes to "kit-example-key-not-a-real-one!!"; one vector has it without its prefix
+  '''(whsec_)?a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=''',
 ]

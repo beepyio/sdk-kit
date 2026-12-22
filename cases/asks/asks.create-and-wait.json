@@ -1,0 +1,109 @@
+{
+  "id": "asks.create-and-wait",
+  "title": "Creates an ask with a key and waits for its answer, which is an approval",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.create_and_wait"],
+  "steps": [
+    {
+      "title": "created, pending, answered",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [{ "key": "approve", "label": "Approve", "recommended": true }, { "key": "deny", "label": "Deny" }]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending" }
+        },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "fixture": "ask.pending", "merge": { "retry_after_s": 5 } }
+        },
+        { "sleep_s": 5 },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "fixture": "ask.answered" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "end": "answered", "ask": { "fixture": "ask.answered" } }, "replayed": false }
+    },
+    {
+      "title": "approved says yes to that result",
+      "call": { "op": "approved", "args": { "result": { "ask": { "fixture": "ask.answered" }, "end": "answered" } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "the stored answer of an earlier call, answered since: no wait call",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [{ "key": "approve", "label": "Approve", "recommended": true }, { "key": "deny", "label": "Deny" }]
+              }
+            ]
+          },
+          "idempotency_key": "ask:deploy-8841"
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": "ask:deploy-8841" },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "ask.answered" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "end": "answered", "ask": { "fixture": "ask.answered" } }, "replayed": true }
+    }
+  ]
+}

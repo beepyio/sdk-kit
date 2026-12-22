@@ -25,6 +25,7 @@ const HELLO = { sdk: "python", version: "0.0.0", protocol: 1, ops: ["posts.creat
 const HELLOS = {
   "old protocol": { ...HELLO, protocol: 0 },
   "unknown op": { ...HELLO, ops: ["posts.make"] },
+  "shows args": { ...HELLO, ops: ["approved"] },
   "unknown sdk": { ...HELLO, sdk: "cobol", version: "one" },
 };
 
@@ -40,6 +41,10 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (fault === "writes text") process.stdout.write("creating the post\n");
   if (fault === "own fault") {
     write({ id: message.id, ok: false, error: { type: "driver", message: "no idea" }, extra_keys: [], retries: [] });
+    continue;
+  }
+  if (fault === "shows args") {
+    write({ id: message.id, ok: true, result: message.args, extra_keys: [], retries: [] });
     continue;
   }
   const result = await createPost(message);

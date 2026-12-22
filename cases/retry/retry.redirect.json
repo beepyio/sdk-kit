@@ -1,0 +1,14 @@
+{
+  "id": "retry.redirect",
+  "title": "A redirect is never followed and never tried again: the key goes to no other address",
+  "since": "1.0.0",
+  "ops": ["asks.get"],
+  "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+      "respond": { "redirect": true }
+    }
+  ],
+  "expect": { "ok": false, "error": { "type": "network", "reason": "redirect" } }
+}

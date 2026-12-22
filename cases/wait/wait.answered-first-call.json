@@ -1,0 +1,14 @@
+{
+  "id": "wait.answered-first-call",
+  "title": "Answered at the first call: no sleep and no further read",
+  "since": "1.0.0",
+  "ops": ["asks.wait_for_answer"],
+  "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.answered" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "end": "answered", "ask": { "fixture": "ask.answered" } }, "replayed": false }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "tolerant.missing-and-null",
+  "title": "Fields that are missing or null are no error, not even a field the contract calls required",
+  "since": "1.0.0",
+  "ops": ["asks.get", "posts.resolve"],
+  "steps": [
+    {
+      "title": "an ask without kind, which is required; optional fields missing or null",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "json": {
+              "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+              "post_id": "0193f0a9-2222-7aaa-8bbb-000000000002",
+              "channel_id": null,
+              "title": "Ship it?",
+              "questions": [{ "key": "confirm" }],
+              "metadata": null,
+              "status": "pending",
+              "answer": null,
+              "tags": [],
+              "tone": "neutral",
+              "expires_at": "2026-12-03T05:21:07Z",
+              "created_at": "2026-12-03T04:21:07Z"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+          "title": "Ship it?",
+          "status": "pending",
+          "questions": [{ "key": "confirm" }],
+          "channel_id": null,
+          "text": null,
+          "ref": null,
+          "metadata": null,
+          "answer": null,
+          "escalation": null,
+          "dry_run": null,
+          "retry_after_s": null
+        }
+      }
+    },
+    {
+      "title": "a post without its sender, its lists and its times",
+      "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+          "respond": {
+            "status": 200,
+            "json": { "id": "0193f0a9-2222-7aaa-8bbb-000000000001", "title": "Deploy finished", "status": "resolved" }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+          "title": "Deploy finished",
+          "status": "resolved",
+          "text": null,
+          "resolved_by": null,
+          "body_summary": null
+        }
+      }
+    }
+  ]
+}

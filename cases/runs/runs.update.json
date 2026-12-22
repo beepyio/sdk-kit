@@ -1,0 +1,41 @@
+{
+  "id": "runs.update",
+  "title": "Updates a run: a progress of 0 is sent, and a run key is one encoded part of the path",
+  "since": "1.0.0",
+  "ops": ["runs.update"],
+  "steps": [
+    {
+      "title": "every field, by run key",
+      "call": {
+        "op": "runs.update",
+        "args": {
+          "run": "deploy:api/8841",
+          "body": { "step_index": 1, "step_count": 5, "step_label": "Build", "text": "Compiling", "progress": 0 }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/v1/runs/deploy:api/8841",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841",
+            "json": { "step_index": 1, "step_count": 5, "step_label": "Build", "text": "Compiling", "progress": 0 }
+          },
+          "respond": { "status": 202, "json": { "run_id": "0193f0a9-5555-7aaa-8bbb-000000000001", "seq": 2 } }
+        }
+      ],
+      "expect": { "ok": true, "result": null }
+    },
+    {
+      "title": "only a progress of 0, by ID",
+      "call": { "op": "runs.update", "args": { "run": "0193f0a9-5555-7aaa-8bbb-000000000001", "body": { "progress": 0 } } },
+      "timeline": [
+        {
+          "request": { "method": "PATCH", "path": "/v1/runs/0193f0a9-5555-7aaa-8bbb-000000000001", "json": { "progress": 0 } },
+          "respond": { "status": 202, "json": { "run_id": "0193f0a9-5555-7aaa-8bbb-000000000001", "seq": 2 } }
+        }
+      ],
+      "expect": { "ok": true, "result": null }
+    }
+  ]
+}

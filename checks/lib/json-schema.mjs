@@ -5,7 +5,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 /** Keywords that describe and never decide. */
-const NOTES = new Set(["$schema", "$id", "$defs", "title", "description", "default", "example", "examples", "format", "deprecated"]);
+const NOTES = new Set(["$schema", "$id", "$defs", "title", "description", "default", "example", "examples", "format", "deprecated", "readOnly"]);
 
 const typeOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
 const hasType = (v, t) => (t === "integer" ? Number.isInteger(v) : typeOf(v) === t);

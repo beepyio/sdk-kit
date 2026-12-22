@@ -1,0 +1,65 @@
+{
+  "id": "tolerant.unknown-field",
+  "title": "A field nobody knows yet is no error; one at the top of the object is in its extra",
+  "since": "1.0.0",
+  "ops": ["asks.get"],
+  "steps": [
+    {
+      "title": "in an ask, at the top and inside",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.pending",
+            "merge": {
+              "mood": { "level": 3 },
+              "questions": [
+                { "key": "confirm", "layout": "wide", "options": [{ "key": "approve", "label": "Approve", "icon": "check" }] }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+          "status": "pending",
+          "mood": { "level": 3 },
+          "questions": [{ "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }] }]
+        },
+        "extra_keys": ["mood"]
+      }
+    },
+    {
+      "title": "in a problem",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 404,
+            "problem": {
+              "code": "not_found",
+              "title": "There is no such ask.",
+              "status": 404,
+              "hint": "Look in another workspace."
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "api",
+          "status": 404,
+          "code": "not_found",
+          "problem": { "title": "There is no such ask.", "hint": "Look in another workspace." }
+        },
+        "extra_keys": ["hint"]
+      }
+    }
+  ]
+}

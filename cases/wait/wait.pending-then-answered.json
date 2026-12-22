@@ -1,0 +1,29 @@
+{
+  "id": "wait.pending-then-answered",
+  "title": "Pending twice, then answered: the pauses are what the API asks for, in the body or in the header",
+  "since": "1.0.0",
+  "ops": ["asks.wait_for_answer"],
+  "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.pending", "merge": { "retry_after_s": 3 } }
+    },
+    { "sleep_s": 3 },
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": {
+        "status": 200,
+        "headers": { "retry-after": "4" },
+        "fixture": "ask.pending",
+        "merge": { "retry_after_s": null }
+      }
+    },
+    { "sleep_s": 4 },
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": { "status": 200, "fixture": "ask.answered" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "end": "answered", "ask": { "fixture": "ask.answered" } }, "replayed": false }
+}

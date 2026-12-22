@@ -1,0 +1,9 @@
+{
+  "id": "key.revoke",
+  "title": "Revokes the key the client uses: no body, no idempotency key, 204, nothing is returned",
+  "since": "1.0.0",
+  "ops": ["key.revoke"],
+  "call": { "op": "key.revoke", "args": {} },
+  "timeline": [{ "request": { "method": "POST", "path": "/v1/key/revoke" }, "respond": { "status": 204 } }],
+  "expect": { "ok": true, "result": null }
+}
