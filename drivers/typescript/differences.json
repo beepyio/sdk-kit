@@ -1,18 +1,62 @@
 {
+  "asks.cancel": { "kind": "not_built", "what": "There is no method that cancels an ask." },
+  "asks.cancel.already-answered": { "kind": "not_built", "what": "There is no method that cancels an ask." },
+  "asks.list": { "kind": "not_built", "what": "There is no method that lists asks." },
+  "channels.get": { "kind": "not_built", "what": "There is no method that reads one channel." },
+  "channels.list": {
+    "kind": "behaves_differently",
+    "what": "The type api and the limit 100 are always sent, and the caller can give only a cursor."
+  },
   "config.empty-id": {
     "kind": "behaves_differently",
     "what": "An empty ID is sent to the API instead of being refused before the request."
+  },
+  "errors.not-a-problem": {
+    "kind": "behaves_differently",
+    "what": "A 200 that is not JSON is a network error and is tried again, and a list in place of the object is returned as it is."
   },
   "headers.every-call": {
     "kind": "behaves_differently",
     "what": "The User-Agent names the SDK and its version, but not the language version."
   },
+  "key.revoke.lost-answer": {
+    "kind": "behaves_differently",
+    "what": "When the answer to a revoke is lost, the second try finds the key gone and the call fails, though the key is revoked."
+  },
+  "models.round-trip": {
+    "kind": "not_built",
+    "what": "There are no methods that read one post, list posts, read a run, read a channel or cancel an ask."
+  },
   "posts.get": { "kind": "not_built", "what": "There is no method that reads one post." },
   "posts.list": { "kind": "not_built", "what": "There is no method that lists posts." },
   "posts.retract": { "kind": "not_built", "what": "There is no method that retracts a post." },
+  "request.get": { "kind": "not_built", "what": "There is no raw call with the SDK's own retries; the typed client underneath is another thing." },
+  "request.post": { "kind": "not_built", "what": "There is no raw call with the SDK's own retries; the typed client underneath is another thing." },
   "retry.429-bare-gateway": {
     "kind": "behaves_differently",
     "what": "A 429 without a problem body is final instead of being tried again."
   },
-  "webhook.two-signatures-second-matches": { "kind": "not_built", "what": "There is no check of webhook signatures." }
+  "retry.redirect": {
+    "kind": "behaves_differently",
+    "what": "A redirect is not followed, but it is tried again, and the reason is the platform's text."
+  },
+  "runs.end-and-get": {
+    "kind": "not_built",
+    "what": "There is no method that reads a run. The method that ends one is there, but does not say whether the answer is a replayed one."
+  },
+  "runs.update": { "kind": "not_built", "what": "There is no method that updates a run; a heartbeat is all there is." },
+  "webhook.valid": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.two-signatures-second-matches": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.wrong-secret": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.body-changed": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.time": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.missing-header": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.bad-timestamp": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.other-version": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.secret-without-prefix": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.secret-not-base64": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.header-names-any-case": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.raw-bytes": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.unknown-event": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.not-an-event": { "kind": "not_built", "what": "There is no check of webhook signatures." }
 }
