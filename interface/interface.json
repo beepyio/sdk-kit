@@ -2,8 +2,8 @@
   "call_on": { "python": "beepy.", "php": "$beepy->", "laravel": "Beepy::", "go": "client.", "rust": "beepy." },
   "rules": {
     "laravel": "the facade forwards to the PHP client: every PHP name after Beepy::",
-    "go": "every method returns (T, error) or error",
-    "rust": "every method is async and returns Result<T, beepy::Error>"
+    "go": "every method of the client returns (T, error) or error",
+    "rust": "every method of the client is async and returns Result<T, beepy::Error>"
   },
   "options": {
     "idempotency_key": { "python": "idempotency_key=", "php": "idempotencyKey:", "go": "WithIdempotencyKey(string)", "rust": ".idempotency_key(…) on the request struct" },
