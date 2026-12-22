@@ -38,7 +38,7 @@ export function itemsOf(kit) {
     ops: ["webhook.verify"],
     calls: stepsOf(vector).map((step) => {
       const { title, secret, tolerance_s, now, headers, payload, expect } = { ...vector, ...step };
-      return { title, call: { op: "webhook.verify", args: { secret, tolerance_s, headers, payload } }, timeline: [], expect, nowMs: now * 1000 };
+      return { title, call: { op: "webhook.verify", args: { secret, tolerance_s, headers, payload } }, timeline: [], expect, nowMs: Math.round(now * 1000) };
     }),
   }));
   return [...cases, ...vectors];

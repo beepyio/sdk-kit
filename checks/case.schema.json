@@ -356,7 +356,7 @@
         "since": { "$ref": "#/$defs/version" },
         "secret": { "type": "string" },
         "tolerance_s": { "type": "integer", "minimum": 0 },
-        "now": { "description": "The receiver's clock, Unix seconds.", "type": "integer" },
+        "now": { "description": "The receiver's clock, Unix seconds; may have parts of a second, to the millisecond.", "type": "number" },
         "headers": { "$ref": "#/$defs/webhook_headers" },
         "payload": { "description": "The raw body; its UTF-8 bytes are what was signed.", "type": "string" },
         "expect": { "$ref": "#/$defs/expect" }
@@ -373,7 +373,7 @@
         "since": { "$ref": "#/$defs/version" },
         "secret": { "type": "string" },
         "tolerance_s": { "type": "integer", "minimum": 0 },
-        "now": { "type": "integer" },
+        "now": { "type": "number" },
         "headers": { "$ref": "#/$defs/webhook_headers" },
         "payload": { "type": "string" },
         "steps": {
@@ -386,7 +386,7 @@
             "properties": {
               "title": { "$ref": "#/$defs/title" },
               "secret": { "type": "string" },
-              "now": { "type": "integer" },
+              "now": { "type": "number" },
               "headers": { "$ref": "#/$defs/webhook_headers" },
               "payload": { "type": "string" },
               "expect": { "$ref": "#/$defs/expect" }

@@ -91,5 +91,9 @@
   "webhook.header-names-any-case": { "kind": "not_built", "what": "There is no check of webhook signatures." },
   "webhook.raw-bytes": { "kind": "not_built", "what": "There is no check of webhook signatures." },
   "webhook.unknown-event": { "kind": "not_built", "what": "There is no check of webhook signatures." },
-  "webhook.not-an-event": { "kind": "not_built", "what": "There is no check of webhook signatures." }
+  "webhook.not-an-event": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.tolerance-zero": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.secret-with-spaces": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.time-parts": { "kind": "not_built", "what": "There is no check of webhook signatures." },
+  "webhook.wrong-type": { "kind": "not_built", "what": "There is no check of webhook signatures." }
 }

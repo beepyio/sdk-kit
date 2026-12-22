@@ -282,8 +282,8 @@ When a case fails, open its file: it is the whole conversation. The form is in `
 - `expect`: what the driver must report.
 - A case with `steps` holds several calls. Each is its own `call` line, with the `id` `<case>#1`, `<case>#2` …
 
-A webhook vector is the same idea: `secret`, `tolerance_s`, `now` (Unix seconds), `headers`, `payload`, `expect`. With `steps`, each step
-names only what differs.
+A webhook vector is the same idea: `secret`, `tolerance_s`, `now` (Unix seconds, may have parts of one), `headers`, `payload`,
+`expect`. With `steps`, each step names only what differs.
 
 ## Running it
 

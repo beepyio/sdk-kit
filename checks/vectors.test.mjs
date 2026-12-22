@@ -13,9 +13,13 @@ const kit = loadKit();
 const fixtures = new Map(kit.fixtures.map((f) => [f.name, f.data]));
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
-/** The event, or the reason why there is none. */
+const text = (value) => (typeof value === "string" ? value : null);
+const object = (value) => (value !== null && typeof value === "object" && !Array.isArray(value) ? value : null);
+
+/** The event, or the reason why there is none; `config` when the Webhook cannot be made. */
 function check({ secret, tolerance_s: tolerance, headers, payload }, nowMs) {
-  const key = secret.replace(/^whsec_/, "");
+  if (!(tolerance > 0)) return "config";
+  const key = secret.trim().replace(/^whsec_/, "");
   if (key === "" || !BASE64.test(key)) return "bad_secret";
   const named = new Map(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
   const [id, time, signatures] = ["id", "timestamp", "signature"].map((name) => named.get(`webhook-${name}`));
@@ -31,7 +35,7 @@ function check({ secret, tolerance_s: tolerance, headers, payload }, nowMs) {
     return "bad_payload";
   }
   if (typeof event?.type !== "string") return "bad_payload";
-  return { id, type: event.type, timestamp: event.timestamp, data: event.data, ask: event.data?.ask, run: event.data?.run };
+  return { id, type: event.type, timestamp: text(event.timestamp), data: event.data, ask: object(event.data?.ask), run: object(event.data?.run) };
 }
 
 for (const { id, calls } of itemsOf(kit).filter((item) => item.id.startsWith("webhook."))) {
@@ -40,7 +44,7 @@ for (const { id, calls } of itemsOf(kit).filter((item) => item.id.startsWith("we
       const got = check(call.args, nowMs);
       const answer =
         typeof got === "string"
-          ? { ok: false, error: { type: "webhook", message: got, reason: got }, extra_keys: [], retries: [] }
+          ? { ok: false, error: got === "config" ? { type: got, message: got } : { type: "webhook", message: got, reason: got }, extra_keys: [], retries: [] }
           : { ok: true, result: got, extra_keys: [], retries: [] };
       assert.deepEqual(judge({ answer, expect, apiKey: "bpy_test_example_key", fixtures }), [], title);
     }

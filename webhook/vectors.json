@@ -875,6 +875,155 @@
           "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_payload" } }
         }
       ]
+    },
+    {
+      "id": "webhook.tolerance-zero",
+      "title": "A tolerance of 0 seconds is refused when the Webhook is made",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 0,
+      "now": 1796271760,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "id": "webhook.secret-with-spaces",
+      "title": "White space around the secret, as a copy or a file leaves it, does no harm",
+      "since": "1.0.0",
+      "secret": " whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=\n",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "msg_2fKitExample0002",
+          "type": "post.confirmed",
+          "timestamp": "2026-12-03T04:22:40Z",
+          "data": { "recipients": 4 }
+        }
+      }
+    },
+    {
+      "id": "webhook.time-parts",
+      "title": "Parts of a second count: 300.4 s is more than 300",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,zziZrT8f2p+dT/FT8EZ7Gx9J+zBMvrZToVlNg68AKi8="
+      },
+      "payload": "{\"type\":\"post.confirmed\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"post\":{\"id\":\"0193f0a9-2222-7aaa-8bbb-000000000001\",\"channel_id\":\"0193f0a9-3333-7aaa-8bbb-000000000001\",\"collapse_key\":\"deploy:api\",\"event\":\"deploy.failed\",\"tags\":[\"deploy\",\"production\"],\"tone\":\"error\"},\"confirmed_at\":\"2026-12-03T04:22:40Z\",\"recipients\":4}}",
+      "steps": [
+        {
+          "title": "300.4 s old",
+          "now": 1796272060.4,
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "timestamp_out_of_tolerance" } }
+        },
+        {
+          "title": "299.6 s old",
+          "now": 1796272059.6,
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        },
+        {
+          "title": "300.4 s ahead",
+          "now": 1796271459.6,
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "timestamp_out_of_tolerance" } }
+        },
+        {
+          "title": "299.6 s ahead",
+          "now": 1796271460.4,
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "recipients": 4 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "webhook.wrong-type",
+      "title": "Well signed: only the type decides whether it is an event; another field of a wrong type stays in data",
+      "since": "1.0.0",
+      "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+      "tolerance_s": 300,
+      "now": 1796271790,
+      "headers": {
+        "Webhook-Id": "msg_2fKitExample0002",
+        "Webhook-Timestamp": "1796271760",
+        "Webhook-Signature": "v1,dXz9Q/bu9pa2iQZVqsuHUre9LJy9O4ONSTHMsLncFYM="
+      },
+      "payload": "{\"type\":null,\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{}}",
+      "steps": [
+        {
+          "title": "a type that is null",
+          "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_payload" } }
+        },
+        {
+          "title": "a time that is a number",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,7yS58GbE4sbz7u5FUjdsVIs9oUKNiFlPxGkelQanpY4="
+          },
+          "payload": "{\"type\":\"post.confirmed\",\"timestamp\":7,\"data\":{\"recipients\":4}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "post.confirmed",
+              "data": { "recipients": 4 },
+              "ask": null,
+              "run": null
+            }
+          }
+        },
+        {
+          "title": "an ask that is a text",
+          "headers": {
+            "Webhook-Id": "msg_2fKitExample0002",
+            "Webhook-Timestamp": "1796271760",
+            "Webhook-Signature": "v1,H32dhn9cfMw0+7r3Oy4syc6gnrP0733fMY+HlEfPaUE="
+          },
+          "payload": "{\"type\":\"ask.answered\",\"timestamp\":\"2026-12-03T04:22:40Z\",\"data\":{\"ask\":\"soon\"}}",
+          "expect": {
+            "ok": true,
+            "result": {
+              "id": "msg_2fKitExample0002",
+              "type": "ask.answered",
+              "timestamp": "2026-12-03T04:22:40Z",
+              "data": { "ask": "soon" },
+              "ask": null,
+              "run": null
+            }
+          }
+        }
+      ]
     }
   ]
 }
