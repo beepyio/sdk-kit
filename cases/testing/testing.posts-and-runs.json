@@ -1,0 +1,287 @@
+{
+  "id": "testing.posts-and-runs",
+  "title": "Posts, runs and a cancelled ask need no line in the script",
+  "since": "1.0.0",
+  "ops": [
+    "asks.cancel",
+    "asks.create",
+    "asks.get",
+    "asks.wait",
+    "asks.wait_for_answer",
+    "posts.create",
+    "posts.get",
+    "posts.resolve",
+    "posts.retract",
+    "runs.end",
+    "runs.get",
+    "runs.heartbeat",
+    "runs.start",
+    "runs.update",
+    "testing.fake"
+  ],
+  "steps": [
+    {
+      "title": "posts: the fields that were sent come back, with an ID that counts up",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Deployed", "text": "v2.4.1 is live", "tags": ["deploy"], "priority": "urgent" } },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "id": "00000000-0000-7000-8000-000000000001",
+                  "title": "Deployed",
+                  "text": "v2.4.1 is live",
+                  "tags": ["deploy"],
+                  "priority": "urgent"
+                },
+                "replayed": false
+              }
+            },
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Cache cleared" }, "idempotency_key": "cache-8841" },
+              "expect": {
+                "ok": true,
+                "result": { "id": "00000000-0000-7000-8000-000000000002", "title": "Cache cleared" },
+                "replayed": false
+              }
+            },
+            {
+              "op": "posts.get",
+              "args": { "post_id": { "result_of": 1, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "id": { "result_of": 1, "field": "id" }, "title": "Deployed", "text": "v2.4.1 is live" }
+              }
+            },
+            {
+              "op": "posts.resolve",
+              "args": { "post_id": { "result_of": 1, "field": "id" } },
+              "expect": { "ok": true, "result": { "id": { "result_of": 1, "field": "id" }, "title": "Deployed" } }
+            },
+            { "op": "posts.retract", "args": { "post_id": { "result_of": 2, "field": "id" } }, "expect": { "ok": true, "result": null } },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/posts",
+                    "json": { "title": "Deployed", "text": "v2.4.1 is live", "tags": ["deploy"], "priority": "urgent" },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  },
+                  { "method": "POST", "path": "/v1/posts", "json": { "title": "Cache cleared" }, "idempotency_key": "cache-8841" },
+                  {
+                    "method": "POST",
+                    "path": "/v1/posts/00000000-0000-7000-8000-000000000001/resolve",
+                    "json": null,
+                    "idempotency_key": null
+                  },
+                  { "method": "DELETE", "path": "/v1/posts/00000000-0000-7000-8000-000000000002", "json": null, "idempotency_key": null }
+                ]
+              }
+            },
+            {
+              "read": "sent_posts",
+              "expect": {
+                "ok": true,
+                "result": [
+                  { "title": "Deployed", "text": "v2.4.1 is live", "tags": ["deploy"], "priority": "urgent" },
+                  { "title": "Cache cleared" }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a run is found by its ID and by a run key with a slash and a colon",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "runs.start",
+              "args": { "body": { "run_key": "deploy/api:8841", "title": "Deploy api", "step_count": 3 } },
+              "expect": {
+                "ok": true,
+                "result": { "run_key": "deploy/api:8841", "title": "Deploy api", "step_count": 3 },
+                "replayed": false
+              }
+            },
+            {
+              "op": "runs.get",
+              "args": { "run": { "result_of": 1, "field": "id" } },
+              "expect": { "ok": true, "result": { "id": { "result_of": 1, "field": "id" }, "run_key": "deploy/api:8841" } }
+            },
+            {
+              "op": "runs.get",
+              "args": { "run": "deploy/api:8841" },
+              "expect": { "ok": true, "result": { "id": { "result_of": 1, "field": "id" }, "run_key": "deploy/api:8841" } }
+            },
+            {
+              "op": "runs.update",
+              "args": { "run": "deploy/api:8841", "body": { "step_index": 1, "progress": 0 } },
+              "expect": { "ok": true, "result": null }
+            },
+            { "op": "runs.heartbeat", "args": { "run": "deploy/api:8841" }, "expect": { "ok": true, "result": null } },
+            {
+              "op": "runs.end",
+              "args": { "run": "deploy/api:8841", "body": { "result": "succeeded" } },
+              "expect": { "ok": true, "result": { "id": { "result_of": 1, "field": "id" }, "title": "Deploy api" }, "replayed": false }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/runs",
+                    "json": { "run_key": "deploy/api:8841", "title": "Deploy api", "step_count": 3 },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  },
+                  {
+                    "method": "PATCH",
+                    "path": "/v1/runs/deploy%2Fapi%3A8841",
+                    "json": { "step_index": 1, "progress": 0 },
+                    "idempotency_key": null
+                  },
+                  { "method": "PATCH", "path": "/v1/runs/deploy%2Fapi%3A8841", "json": {}, "idempotency_key": null },
+                  {
+                    "method": "POST",
+                    "path": "/v1/runs/deploy%2Fapi%3A8841/end",
+                    "json": { "result": "succeeded" },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a cancelled ask reads as cancelled, also when it had a line",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "asks.cancel",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "id": { "result_of": 2, "field": "id" }, "title": "Ship v2.4.1?", "status": "cancelled" }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": { "ok": true, "result": { "status": "cancelled", "answer": null } }
+            },
+            {
+              "op": "asks.wait_for_answer",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": { "ok": true, "result": { "end": "cancelled", "ask": { "status": "cancelled", "answer": null } } }
+            },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.2?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "asks.cancel",
+              "args": { "ask_id": { "result_of": 6, "field": "id" } },
+              "expect": { "ok": true, "result": { "status": "cancelled" } }
+            },
+            {
+              "op": "asks.wait",
+              "args": { "ask_id": { "result_of": 6, "field": "id" } },
+              "expect": { "ok": true, "result": { "title": "Ship v2.4.2?", "status": "cancelled", "answer": null } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a write on an ID the fake does not know is accepted: it may come from the user's own data",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "posts.resolve",
+              "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" },
+              "expect": { "ok": true, "result": { "id": "0193f0a9-2222-7aaa-8bbb-000000000001" } }
+            },
+            {
+              "op": "posts.retract",
+              "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" },
+              "expect": { "ok": true, "result": null }
+            },
+            {
+              "op": "asks.cancel",
+              "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" },
+              "expect": { "ok": true, "result": { "id": "0193f0a9-1111-7aaa-8bbb-000000000001", "status": "cancelled" } }
+            },
+            {
+              "op": "runs.update",
+              "args": { "run": "nightly", "body": { "text": "Half done" } },
+              "expect": { "ok": true, "result": null }
+            },
+            { "op": "runs.heartbeat", "args": { "run": "nightly" }, "expect": { "ok": true, "result": null } },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve",
+                    "json": null,
+                    "idempotency_key": null
+                  },
+                  { "method": "DELETE", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001", "json": null, "idempotency_key": null },
+                  { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001", "json": null, "idempotency_key": null },
+                  { "method": "PATCH", "path": "/v1/runs/nightly", "json": { "text": "Half done" }, "idempotency_key": null },
+                  { "method": "PATCH", "path": "/v1/runs/nightly", "json": {}, "idempotency_key": null }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

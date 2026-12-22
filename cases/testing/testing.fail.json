@@ -1,0 +1,142 @@
+{
+  "id": "testing.fail",
+  "title": "The API answers with an error: the code gets the SDK's own error, and a call is listed once",
+  "since": "1.0.0",
+  "ops": ["asks.create_and_wait", "key.get", "posts.create", "runs.heartbeat", "testing.fake"],
+  "steps": [
+    {
+      "title": "an error that is not tried again",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "fail", "args": { "status": 429, "code": "limit_exceeded" } },
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Deployed" } },
+              "expect": { "ok": false, "error": { "type": "api", "status": 429, "code": "limit_exceeded" } }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/posts",
+                    "json": { "title": "Deployed" },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "an error that is tried again until the tries are used up",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "fail", "args": { "status": 503, "code": "service_unavailable" } },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "api", "status": 503, "code": "service_unavailable" } }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/asks",
+                    "json": {
+                      "title": "Ship v2.4.1?",
+                      "questions": [
+                        { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                      ]
+                    },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "read": "sent_asks",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "title": "Ship v2.4.1?",
+                    "questions": [
+                      { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                    ]
+                  }
+                ]
+              }
+            },
+            { "read": "sent_posts", "expect": { "ok": true, "result": [] } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "it lasts until the end of the test",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "fail", "args": { "status": 401, "code": "invalid_api_key" } },
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Deployed" } },
+              "expect": { "ok": false, "error": { "type": "api", "status": 401, "code": "invalid_api_key" } }
+            },
+            {
+              "op": "runs.heartbeat",
+              "args": { "run": "nightly" },
+              "expect": { "ok": false, "error": { "type": "api", "status": 401, "code": "invalid_api_key" } }
+            },
+            {
+              "op": "key.get",
+              "args": {},
+              "expect": { "ok": false, "error": { "type": "api", "status": 401, "code": "invalid_api_key" } }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/posts",
+                    "json": { "title": "Deployed" },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  },
+                  { "method": "PATCH", "path": "/v1/runs/nightly", "json": {}, "idempotency_key": null }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

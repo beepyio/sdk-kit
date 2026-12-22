@@ -1,0 +1,105 @@
+{
+  "id": "testing.second-ask",
+  "title": "One line answers one ask: the second ask is a mistake and never an approval",
+  "since": "1.0.0",
+  "ops": ["asks.create", "asks.create_and_wait", "asks.get", "testing.fake"],
+  "steps": [
+    {
+      "title": "create and wait, twice",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": {
+                "ok": true,
+                "result": { "end": "answered", "ask": { "answer": { "answers": { "confirm": { "options": ["approve"] } } } } }
+              }
+            },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.2?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.2?"] }
+              }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.2?"] }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "two asks are sent, then both are read",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.2?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "status": "answered", "answer": { "answers": { "confirm": { "options": ["approve"] } } } }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 3, "field": "id" } },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.2?"] }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

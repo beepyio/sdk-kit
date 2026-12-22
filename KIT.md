@@ -11,6 +11,7 @@ The driver judges nothing. This page is all you need to write one.
 - [The driver](#the-driver)
 - [Arguments of each op](#arguments-of-each-op)
 - [Writing the answer](#writing-the-answer)
+- [The test helper](#the-test-helper)
 - [Sleep and clock](#sleep-and-clock)
 - [What the mock checks](#what-the-mock-checks)
 - [Reading a case](#reading-a-case)
@@ -57,11 +58,12 @@ op its public name in every language. `access` is the way to the method, `signat
 | Part | What |
 |---|---|
 | `packages` | the package, and the line that imports it |
-| `client` | the client's type, how to make one, `from_env`, the resources (with their Go and Rust types), every option with its default |
+| `client` | the client's type, how to make one, `from_env`, the resources (with their Go and Rust types), every option with its default; `async` is Python's second client, `AsyncBeepy` |
+| `testing` | the test helper: where it is, how to make a fake, the lines of its script, what it lists, the signed event ([below](#the-test-helper)) |
 | `options` | the options of one call |
 | `option_types` | the types of those options in Go, and of the client's builder in Rust |
 | `errors` | the base, and for each `type` of the table in [Writing the answer](#writing-the-answer) the error of your language and its fields |
-| `laravel` | the names of the Laravel package. The kit has no driver for it |
+| `laravel` | the names of the Laravel package; `testing` has `Beepy::fake()` and the three checks of the facade. The kit has no driver for it |
 
 An option or error that is `null` for a language does not exist there. A field has the API's name in Python, PHP and Rust, unless the
 row names another (`errorCode` in PHP, `type_` in Rust).
@@ -82,7 +84,7 @@ A program that reads one JSON object per line on standard input and writes one J
 - Write nothing else to standard output. Use standard error for anything you want to see.
 - When standard input closes, exit with code 0.
 - Never stop because a call failed: a failed call is an answer too.
-- Answer within 10 seconds. Only `hello` may take longer, up to 5 minutes, because `go run` and `cargo run` compile first.
+- Answer within 10 seconds, and the two ops of [the test helper](#the-test-helper) within 2. Only `hello` may take longer, up to 5 minutes, because `go run` and `cargo run` compile first.
 
 A driver that ends, is too slow or writes something else fails the case and is started again; after three times the run gives up.
 The runner sets `BEEPY_API_KEY` and `BEEPY_API_URL` to made-up values: a client made with a key and an address must not read them.
@@ -148,7 +150,7 @@ must reach it (`progress: 0`): in Go those fields are pointers, marked `go_type`
 struct does not have be a `driver` error, never dropped in silence.
 A value may be one the SDK has no name for, like the priority `critical`: pass it as an open value.
 
-Three ops have arguments of their own:
+Three ops have arguments of their own, and so have the two of [the test helper](#the-test-helper):
 
 | Op | `args` |
 |---|---|
@@ -232,6 +234,82 @@ Three ops have arguments of their own:
 Every error has `message`: the error's text, as a user would see it; for `api` it is the `code`. **The API key must be nowhere in an
 answer**, also not a part of a key that was refused. The runner looks for it.
 
+## The test helper
+
+Every SDK brings a fake for its users' own tests: the SDK's normal client, with a network and a clock that are not real. Two ops test
+it. In both, `client`, `base_url`, `kit_url` and `now_ms` of the call are not used: the fake brings its own.
+
+**`testing.fake`** is a whole test on **one** new fake. `args.steps` is a list of lines; do them in order:
+
+```json
+{
+  "steps": [
+    { "script": "approve" },
+    {
+      "op": "asks.create",
+      "args": {
+        "body": {
+          "title": "Ship v2.4.1?",
+          "questions": [
+            { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+          ]
+        }
+      }
+    },
+    { "op": "asks.get", "args": { "ask_id": { "result_of": 2, "field": "id" } } },
+    { "op": "approved", "args": { "ask": { "result_of": 3 } } },
+    { "read": "sent" }
+  ]
+}
+```
+
+| Line | What to do |
+|---|---|
+| `script` | call this method of the fake (`testing.script` in `interface.json`). `args` is there for `answer` (`answers`) and `fail` (`status`, `code`) |
+| `op`, `args` | make this call with the fake's client, as [above](#arguments-of-each-op). `approved` needs no client |
+| `read` | read this list of the fake: `sent`, `sent_posts` or `sent_asks` |
+
+`{"result_of": 2, "field": "id"}` as a value in `args` stands for what line 2 returned: take the `result` you wrote for that line, and
+from it the `field` (`ask.id` is the field `id` of the field `ask`; no `field`: the whole). When there is nothing, answer the line with a
+`driver` error; the runner knows why.
+
+`result` is a list with one outcome per line, each in the form of an answer without `id` and `retries`:
+
+```json
+{
+  "id": "testing.approve#2",
+  "ok": true,
+  "result": [
+    { "ok": true, "result": null },
+    { "ok": true, "result": { "id": "00000000-0000-7000-8000-000000000001" }, "replayed": false, "extra_keys": [] }
+  ]
+}
+```
+
+- A `script` line that was taken: `"result": null`. A line that fails does not end the test: write its error and go on.
+- `sent`: `[{"method": …, "path": …, "json": …, "idempotency_key": …}]`. A body is always an object, so in PHP write an empty array in `json` as
+  `{}`. `sent_posts` and `sent_asks`: the bodies, with the API's names.
+- **A mistake** is a wrong or missing line in the test: `{"type": "mistake", "message": "…"}`. Look for the SDK's own errors first, and
+  write those as always: a mistake that is one of them fails the case.
+
+  | Language | A mistake is |
+  |---|---|
+  | Python | an `AssertionError` |
+  | PHP | an `\AssertionError` |
+  | Go | what the fake told `t` during the line, whatever the call returned. Give `New` a `t` of the driver that notes it |
+  | Rust | a panic during the line; its text is the message |
+  | TypeScript | an `Error` that is none of the SDK's |
+
+- The runner looks for names in the text of a mistake as your language writes them: `no_answer`, `noAnswer`, `NoAnswer`.
+
+**`testing.signed_event`** takes `secret`, `type` and `data`, and returns `{"payload": "<the text>", "headers": {…}}`, the header names in lower
+case. In Go a `*beepy.WebhookError` that was handed to `t` is the error of the call. The runner gives the event to `webhook.verify` in the next step.
+
+**No request may leave the fake**: the mock expects none, so one that reaches it fails the case. The answer must be there within
+**2 seconds**, also after a wait of an hour.
+
+Python has two clients on one fake: run the kit a second time with `AsyncBeepy` and `fake.async_client` (`python -m kit_driver --async`).
+
 ## Sleep and clock
 
 No test waits for real, so the SDK's sleep and clock are replaced through its own hooks, which are not public.
@@ -285,7 +363,10 @@ When a case fails, open its file: it is the whole conversation. The form is in `
   `{"drop": true}` (the connection closes without an answer); or `{"redirect": true}` (a `302`). `delay_ms` makes it late.
   A redirect may have a `body`: `cut` closes the connection in the middle of it, `never` keeps the connection open and sends none.
   A `text` with a JSON `content-type` is JSON written by hand, for a number like `3.0`.
-- `expect`: what the driver must report.
+- `expect`: what the driver must report. `{"match": "<pattern>"}` in it is any text that fits, `{"not": …}` any value but this one.
+- `{"result_of": 1, "field": "payload"}` is what an earlier step returned. `"now": "real"` starts a call at the real time.
+- A case of `testing.fake` has no `timeline`, and each line has its own `expect`; without one it must only succeed. The driver never gets
+  it. A failed line reads `#2 <title>: line 3 (asks.get): …`. In a mistake, `names` are kit names the text must hold, `says` are texts.
 - A case with `steps` holds several calls. Each is its own `call` line, with the `id` `<case>#1`, `<case>#2` …
 
 A webhook vector is the same idea: `secret`, `tolerance_s`, `now` (Unix seconds, may have parts of one), `headers`, `payload`,
@@ -304,6 +385,11 @@ An SDK that passes every case still needs tests of its own for these:
 | Answers with a `1xx` status | The mock sends none |
 | Whole numbers above 2^53 in `metadata` and `data` | The runner reads answers with JavaScript, which rounds them |
 | Header names of a `RawResponse` | The driver writes them in lower case |
+| How often the fake was asked | Its client has no `on_retry`, and a call is listed once. The cases check that a `503` ends in the SDK's own error |
+| A real key in the environment that the fake must not read | The driver's environment has only a made-up one, and the fake shows no header |
+| A test that catches every error and still has to fail; several threads on one fake | The driver reads each line's error by itself |
+| The normal import does not load the test helper | The driver loads it |
+| The checks of the Laravel facade, and `AsyncBeepy` when a call is cancelled | There is no op for them |
 | The key or a secret in what an error carries beside its text | The driver hands on only the fields listed above |
 
 ## Running it
@@ -340,7 +426,7 @@ In CI that is refused. You need Node 22 or newer.
 
 | Language | Driver command |
 |---|---|
-| Python | `python -m kit_driver` |
+| Python | `python -m kit_driver`, and once more with `--async` |
 | PHP | `php kit/driver.php` |
 | Go | `go run ./internal/kitdriver` |
 | Rust | `cargo run --quiet --example kit_driver` |

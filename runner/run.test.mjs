@@ -6,7 +6,8 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadKit } from "../checks/lib/kit.mjs";
-import { differences, holdsKey, judge } from "./judge.mjs";
+import { spelled } from "../checks/lib/testing-names.mjs";
+import { differences, holdsKey, isDriverFault, judge, judgeFake } from "./judge.mjs";
 import { itemsOf, runKit } from "./run.mjs";
 
 const kit = loadKit();
@@ -215,6 +216,51 @@ test("the key is found anywhere in an answer, also a piece of a bad one", () => 
   assert.ok(holdsKey({ error: { message: "stopped after bpy_test_a" } }, "bpy_test_a b"));
   assert.ok(holdsKey({ result: { "bpy_test_a": 1 } }, " bpy_test_a "));
   assert.ok(!holdsKey({ result: "a post" }, ""));
+});
+
+test("a pattern, and a value that must be another one", () => {
+  assert.deepEqual(compare({ id: "p1", n: 1 }, { id: { match: "^p\\d$" } }), []);
+  assert.match(compare({ id: "q" }, { id: { match: "^p" } })[0], /result\.id is "q", which does not match \^p/);
+  assert.match(compare({ id: 5 }, { id: { match: "5" } })[0], /does not match/);
+  assert.deepEqual(compare({ id: "p2" }, { id: { not: "p1" } }), []);
+  for (const id of ["p1", null]) assert.match(compare({ id }, { id: { not: "p1" } })[0], /must be another value/);
+});
+
+const played = (lines, result, sdk = "python") =>
+  judgeFake({ answer: { ok: true, result }, lines, apiKey: "bpy_test_example", fixtures: FIXTURES, spell: (name) => spelled(kit.interface, sdk, name) });
+const MISTAKE = { ok: false, error: { type: "mistake", names: ["answer"], says: ["Ship?"] } };
+const mistake = (message) => [{ ok: false, error: { type: "mistake", message } }];
+
+test("a mistake names the fix as the language writes it, and is no error of the SDK", () => {
+  const line = [{ op: "asks.get", args: {}, expect: MISTAKE }];
+  assert.deepEqual(played(line, mistake('Use answer(...) for "Ship?".')), []);
+  assert.deepEqual(played(line, mistake('Use Answer(...) for "Ship?".'), "go"), []);
+  assert.match(played(line, mistake('Use no_answer() for "Ship?".'))[0], /line 1 \(asks\.get\): the mistake does not name answer/);
+  assert.match(played(line, mistake("Use answer(...)."))[0], /does not name "Ship\?"/);
+  assert.match(played(line, mistake(""))[0], /has no message/);
+  assert.match(played(line, [{ ok: false, error: { type: "network", message: "x" } }])[0], /not of type mistake/);
+  assert.match(played(line, [{ ok: true, result: {} }])[0], /returned \{\} instead of failing/);
+  assert.match(judged({ ok: false, error: { type: "mistake", message: "x" } }, WANT_API)[0], /unknown error type "mistake"/);
+});
+
+test("a line on the fake without expect must succeed; what was sent is compared in every field", () => {
+  assert.match(played([{ script: "approve" }], mistake("x"))[0], /line 1 \(approve\): the call failed: mistake error "x"/);
+  const sent = [{ read: "sent", expect: { ok: true, result: [{ path: "/v1/posts" }] } }];
+  assert.deepEqual(played(sent, [{ ok: true, result: [{ path: "/v1/posts", json: null }] }]), []);
+  assert.match(played(sent, [{ ok: true, result: [{ path: "/v1/posts", json: {} }] }])[0], /result\[0\]\.json is \{\}, not null/);
+  const call = [{ op: "posts.create", args: {} }];
+  assert.match(played(call, [{ ok: true, result: {}, extra_keys: ["mood"] }])[0], /extra_keys is \["mood"\]/);
+  assert.match(played(call, [])[0], /answered 0 lines, not 1/);
+  assert.match(played(call, null)[0], /has no list result/);
+  assert.match(played(call, [null])[0], /its answer has no ok/);
+});
+
+test("a line that needs what a failed one returns is no fault of the driver", () => {
+  const lines = [{ op: "asks.create", args: {} }, { op: "asks.get", args: { ask_id: { result_of: 1, field: "id" } } }];
+  const result = [{ ok: false, error: { type: "network", message: "x" } }, { ok: false, error: { type: "driver", message: "no ID" } }];
+  assert.equal(isDriverFault({ ok: true, result }, lines), false);
+  assert.match(played(lines, result)[1], /line 2 \(asks\.get\): not played: it needs what line 1 returns/);
+  assert.equal(isDriverFault({ ok: true, result: [result[1], result[1]] }, lines), true);
 });
 
 test("a driver gets the whole ask where a case of approved names a fixture", async () => {

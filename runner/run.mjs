@@ -7,14 +7,16 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { sdkFindings } from "../checks/coverage.mjs";
 import { isMain, KIT_ROOT, loadKit, stepsOf } from "../checks/lib/kit.mjs";
+import { filled, lostRef } from "../checks/lib/refs.mjs";
+import { spelled } from "../checks/lib/testing-names.mjs";
 import { startMock } from "../mock/server.mjs";
 import { DriverBroken, startDriver } from "./driver-process.mjs";
-import { holdsKey, judge } from "./judge.mjs";
+import { holdsKey, isDriverFault, judge, judgeFake } from "./judge.mjs";
 
 const PROTOCOL = 1;
 const SDKS = ["ts", "python", "php", "go", "rust"];
-/** The first answer may take as long as a compiler needs. */
-const LIMITS_MS = { hello: 300_000, answer: 10_000 };
+/** The first answer may take as long as a compiler needs. On the fake nothing waits, so a wait of minutes must be over at once. */
+const LIMITS_MS = { hello: 300_000, answer: 10_000, testing: 2_000 };
 const MAX_BREAKS = 3;
 const TEST_KEY = "bpy_test_example_key_of_the_kit";
 const NOW_MS = 1_796_271_790_000;
@@ -44,8 +46,13 @@ export function itemsOf(kit) {
   return [...cases, ...vectors];
 }
 
-/** The arguments of `approved` with each fixture they name put in its place: the driver gets whole asks. */
-function filledArgs({ op, args }, fixtures) {
+/**
+ * The arguments as the driver gets them: what an earlier call returned and, for `approved`, each fixture put in its
+ * place; a test on the fake without what the case expects of it.
+ */
+function filledArgs({ op, args: written }, fixtures, results) {
+  if (op === "testing.fake") return { steps: written.steps.map(({ expect, ...line }) => line) };
+  const args = filled(written, results);
   if (op !== "approved") return args;
   const fill = (v) => (typeof v?.fixture === "string" ? { ...fixtures.get(v.fixture), ...v.merge } : v);
   const { ask, result } = args;
@@ -99,10 +106,10 @@ function driverKeeper(command, env, limits) {
         throw drop(error);
       }
     },
-    async call(message) {
+    async call(message, limitMs) {
       if (driver === null) await this.hello();
       try {
-        return await driver.ask(message, limits.answer);
+        return await driver.ask(message, limitMs);
       } catch (error) {
         throw drop(error);
       }
@@ -117,7 +124,8 @@ function driverKeeper(command, env, limits) {
  * Plays every call of an item. `faults` are what an SDK may be known for; `hard` ones never are: a broken driver, a
  * fault of the driver itself, or the API key in an answer.
  */
-async function play(item, { keeper, mock, fixtures, userAgent }) {
+async function play(item, { keeper, mock, fixtures, userAgent, limits, spell }) {
+  const results = [];
   const faults = [];
   const hard = [];
   for (const [i, step] of item.calls.entries()) {
@@ -125,8 +133,15 @@ async function play(item, { keeper, mock, fixtures, userAgent }) {
     const id = several ? `${item.id}#${i + 1}` : item.id;
     const say = (list, texts) => list.push(...texts.map((t) => (several ? `#${i + 1} ${step.title}: ${t}` : t)));
     const { api_key: apiKey = TEST_KEY, base_url: baseUrl = "{mock}", ...options } = step.client ?? {};
-    const nowMs = step.nowMs ?? NOW_MS;
-    mock.play({ timeline: step.timeline, apiKey: apiKey.trim(), userAgent, nowMs });
+    const nowMs = step.now === "real" ? Date.now() : (step.nowMs ?? NOW_MS);
+    const { op, args } = step.call;
+    const lost = op === "testing.fake" ? undefined : lostRef(args, results);
+    if (lost !== undefined) {
+      say(faults, [`not played: it needs what step ${lost.result_of} returns`]);
+      results.push(undefined);
+      continue;
+    }
+    mock.play({ timeline: step.timeline ?? [], apiKey: apiKey.trim(), userAgent, nowMs });
     try {
       const answer = await keeper.call({
         cmd: "call",
@@ -135,12 +150,16 @@ async function play(item, { keeper, mock, fixtures, userAgent }) {
         kit_url: mock.url,
         client: { api_key: apiKey, ...options },
         now_ms: nowMs,
-        op: step.call.op,
-        args: filledArgs(step.call, fixtures),
-      });
+        op,
+        args: filledArgs(step.call, fixtures, results),
+      }, op.startsWith("testing.") ? (limits.testing ?? limits.answer) : limits.answer);
+      results.push(answer.result);
       if (answer.id !== id) say(hard, [`the driver answered for ${JSON.stringify(answer.id)}`]);
-      const isHard = answer.error?.type === "driver" || holdsKey(answer, apiKey);
-      say(isHard ? hard : faults, judge({ answer, expect: step.expect, apiKey, fixtures }));
+      const lines = op === "testing.fake" ? args.steps : undefined;
+      const isHard = isDriverFault(answer, lines) || holdsKey(answer, apiKey);
+      const about = { answer, apiKey, fixtures };
+      const wrong = lines === undefined ? judge({ ...about, expect: filled(step.expect, results) }) : judgeFake({ ...about, lines, spell });
+      say(isHard ? hard : faults, wrong);
     } catch (error) {
       if (!(error instanceof DriverBroken)) throw error;
       say(hard, [error.message]);
@@ -197,7 +216,14 @@ export async function runKit({ kit, command, coverage, differences, only = "", o
     if (faults.length === 0 && coverage !== undefined) faults.push(...sdkFindings(kit, coverage, hello.ops).map((f) => `coverage: ${f}`));
     if (differences !== undefined) faults.push(...listFindings(differences, all.map((i) => i.id)));
     if (faults.length === 0) {
-      const userAgent = `beepy-sdk-${hello.sdk}/${hello.version}`;
+      const context = {
+        keeper,
+        mock,
+        fixtures,
+        limits,
+        userAgent: `beepy-sdk-${hello.sdk}/${hello.version}`,
+        spell: (name) => spelled(kit.interface, hello.sdk, name),
+      };
       for (const item of items) {
         const listed = differences !== undefined && Object.hasOwn(differences, item.id) ? differences[item.id] : undefined;
         const missing = item.ops.filter((op) => !hello.ops.includes(op));
@@ -205,7 +231,7 @@ export async function runKit({ kit, command, coverage, differences, only = "", o
         let result;
         if (missing.length > 0) result = verdictWithout(missing, listed, { coverage, differences });
         else if (keeper.givenUp) result = { state: "failed", why: [`not played: the driver broke ${MAX_BREAKS} times`] };
-        else result = verdict(await play(item, { keeper, mock, fixtures, userAgent }), listed);
+        else result = verdict(await play(item, context), listed);
         results.push({ id: item.id, title: item.title, ms: performance.now() - from, ...result });
         onResult(results.at(-1));
       }

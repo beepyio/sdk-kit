@@ -27,7 +27,9 @@ function operations(kit) {
 /** 2. Every op has a case; every case names ops that exist. */
 function cases(kit) {
   const known = kit.interface.ops.map((o) => o.op);
-  const named = new Set(kit.cases.flatMap((c) => c.data.ops ?? []));
+  // A case of the test helper shows what the helper does with a call, not what the call sends.
+  const shown = ({ id, ops = [] }) => (id.startsWith("testing.") ? ops.filter((op) => op.startsWith("testing.")) : ops);
+  const named = new Set(kit.cases.flatMap((c) => shown(c.data)));
   if (kit.vectors.vectors.length > 0) named.add("webhook.verify");
   return [
     ...known.filter((op) => !named.has(op)).map((op) => `${op} has no case`),

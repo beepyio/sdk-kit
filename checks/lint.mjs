@@ -8,6 +8,8 @@ import { join, relative } from "node:path";
 import { localRefs, validate } from "./lib/json-schema.mjs";
 import { fixtureNames, isMain, KIT_ROOT, loadKit, stepsOf } from "./lib/kit.mjs";
 import { nameFindings } from "./lib/names.mjs";
+import { isRef, refFindings } from "./lib/refs.mjs";
+import { spelled } from "./lib/testing-names.mjs";
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 /** The one case in which time really passes. */
@@ -15,7 +17,11 @@ const TIMEOUT_CASE = "retry.timeout";
 const PROTOCOL_ARGS = {
   request: ["method", "path", "query", "json", "idempotency_key"],
   approved: ["ask", "result", "question", "option"],
+  "testing.signed_event": ["secret", "type", "data"],
 };
+const FAKE = "testing.fake";
+/** The arguments of the script lines that have some. */
+const SCRIPT_ARGS = { answer: ["answers"], fail: ["status", "code"] };
 
 const isNewer = (a, b) => {
   const [x, y] = [a, b].map((v) => v.split(".").map(Number));
@@ -40,7 +46,9 @@ function sourceFindings(kit) {
 function argumentFindings(kit, call) {
   const op = kit.interface.ops.find((o) => o.op === call.op);
   if (op === undefined) return [`calls "${call.op}", which is not in interface.json`];
-  if (call.op === "webhook.verify") return ["webhook checks belong in webhook/vectors.json"];
+  if (call.op === FAKE) return fakeFindings(kit, call);
+  // An event that was signed a moment ago cannot stand in a file of vectors.
+  if (call.op === "webhook.verify") return isRef(call.args.payload) ? [] : ["webhook checks belong in webhook/vectors.json"];
   const given = Object.keys(call.args);
   if (PROTOCOL_ARGS[op.op] !== undefined) {
     const found = given.filter((k) => !PROTOCOL_ARGS[op.op].includes(k)).map((k) => `${op.op} has no argument "${k}"`);
@@ -48,7 +56,8 @@ function argumentFindings(kit, call) {
       if (given.includes("ask") === given.includes("result")) found.push("approved needs either ask or result");
       if (given.includes("question") !== given.includes("option")) found.push("approved needs question and option, or neither");
     } else {
-      for (const k of ["method", "path"]) if (!given.includes(k)) found.push(`request needs "${k}"`);
+      const needed = op.op === "request" ? ["method", "path"] : PROTOCOL_ARGS[op.op];
+      for (const k of needed) if (!given.includes(k)) found.push(`${op.op} needs "${k}"`);
     }
     return found;
   }
@@ -72,11 +81,32 @@ function argumentFindings(kit, call) {
   return found;
 }
 
+/** The lines of a test on the fake: script lines with their arguments, calls the client has, names that exist. */
+function fakeFindings(kit, { args }) {
+  return args.steps.flatMap((line, i) => {
+    const found = refFindings(line, i + 1);
+    if (line.script !== undefined) {
+      const want = SCRIPT_ARGS[line.script] ?? [];
+      const given = Object.keys(line.args ?? {});
+      if (want.length !== given.length || !want.every((k) => given.includes(k))) found.push(`${line.script} takes ${want.join(", ") || "nothing"}`);
+    }
+    if (line.op?.startsWith("testing.") || line.op === "webhook.verify") found.push(`the client has no ${line.op}`);
+    else if (line.op !== undefined) found.push(...argumentFindings(kit, line));
+    for (const name of line.expect?.error?.names ?? []) {
+      if (spelled(kit.interface, "python", name) === undefined) found.push(`"${name}" is no name of the helper or a client option`);
+    }
+    return found.map((why) => `line ${i + 1}: ${why}`);
+  });
+}
+
+/** The ops a step calls, those on a fake included. */
+const calledBy = ({ call }) => [call.op, ...(call.op === FAKE ? call.args.steps.flatMap((line) => line.op ?? []) : [])];
+
 function timelineFindings(kit, step, id) {
   const op = kit.interface.ops.find((o) => o.op === step.call.op);
   const found = [];
   const remembered = new Set();
-  for (const [i, entry] of step.timeline.entries()) {
+  for (const [i, entry] of (step.timeline ?? []).entries()) {
     const at = `timeline ${i + 1}`;
     if (entry.request === undefined) {
       const s = entry.sleep_s;
@@ -127,11 +157,13 @@ function caseFindings(kit) {
     const want = `cases/${data.id.split(".")[0]}/${data.id}.json`;
     if (path !== want) found.push(`${path}: the id asks for ${want}`);
     for (const op of data.ops) if (!known.has(op)) found.push(`${path}: "${op}" is not in interface.json`);
-    const called = new Set(stepsOf(data).map((s) => s.call.op));
+    const called = new Set(stepsOf(data).flatMap(calledBy));
     if (called.size !== data.ops.length || !data.ops.every((o) => called.has(o))) found.push(`${path}: ops is not the list of the ops it calls`);
-    for (const step of stepsOf(data)) {
+    for (const [i, step] of stepsOf(data).entries()) {
       const where = step.title === data.title ? path : `${path} (${step.title})`;
-      found.push(...[...argumentFindings(kit, step.call), ...timelineFindings(kit, step, data.id)].map((w) => `${where}: ${w}`));
+      // The references inside a test on the fake are about its own lines.
+      const refs = step.call.op === FAKE ? [] : refFindings(step, i + 1);
+      found.push(...[...argumentFindings(kit, step.call), ...refs, ...timelineFindings(kit, step, data.id)].map((w) => `${where}: ${w}`));
     }
   }
 

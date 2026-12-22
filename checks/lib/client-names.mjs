@@ -54,8 +54,9 @@ export function clientFindings(kit) {
   needs("client.type", client.type, ALL);
   needs("client.make", client.make, ALL);
   needs("client.from_env", client.from_env, FOUR);
+  for (const n of ["type", "import", "make", "from_env", "block"]) if (!isText(client.async?.python?.[n])) found.push(`interface.json client.async: python has no ${n}`);
 
-  const used = new Set(face.ops.filter((o) => o.op.includes(".") && o.op !== "webhook.verify").map((o) => o.op.split(".")[0]));
+  const used = new Set(face.ops.filter((o) => o.op.includes(".") && o.operations.length > 0).map((o) => o.op.split(".")[0]));
   if (!sameSet(client.resources.map((r) => r.name), used)) found.push("interface.json client.resources: not the resources of the ops");
   for (const row of client.resources) {
     const where = `client.resources ${row.name}`;

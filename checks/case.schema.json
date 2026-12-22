@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "One behaviour case: one call, or several in order, and the exact conversation each must cause",
-  "oneOf": [{ "$ref": "#/$defs/single_case" }, { "$ref": "#/$defs/case_with_steps" }],
+  "oneOf": [{ "$ref": "#/$defs/single_case" }, { "$ref": "#/$defs/case_with_steps" }, { "$ref": "#/$defs/fake_case" }],
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z]+(\\.[a-z0-9-]+)+$" },
     "title": { "type": "string", "minLength": 1 },
@@ -35,19 +35,135 @@
         "steps": {
           "type": "array",
           "minItems": 2,
-          "items": {
-            "type": "object",
-            "required": ["title", "call", "timeline", "expect"],
-            "additionalProperties": false,
-            "properties": {
-              "title": { "$ref": "#/$defs/title" },
-              "client": { "$ref": "#/$defs/client" },
-              "call": { "$ref": "#/$defs/call" },
-              "timeline": { "$ref": "#/$defs/timeline" },
-              "expect": { "$ref": "#/$defs/expect" }
+          "items": { "oneOf": [{ "$ref": "#/$defs/step" }, { "$ref": "#/$defs/fake_step" }] }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["title", "call", "timeline", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/title" },
+        "client": { "$ref": "#/$defs/client" },
+        "now": { "description": "The call starts at the real time and not at the kit's; only for an event that was signed a moment ago.", "const": "real" },
+        "call": { "$ref": "#/$defs/call" },
+        "timeline": { "$ref": "#/$defs/timeline" },
+        "expect": { "$ref": "#/$defs/expect" }
+      }
+    },
+    "fake_case": {
+      "description": "One test on one fake. No request may reach the mock, and each line of the test says what it expects.",
+      "type": "object",
+      "required": ["id", "title", "since", "ops", "call"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "since": { "$ref": "#/$defs/version" },
+        "ops": { "$ref": "#/$defs/ops" },
+        "call": { "$ref": "#/$defs/fake_call" }
+      }
+    },
+    "fake_step": {
+      "type": "object",
+      "required": ["title", "call"],
+      "additionalProperties": false,
+      "properties": { "title": { "$ref": "#/$defs/title" }, "call": { "$ref": "#/$defs/fake_call" } }
+    },
+    "fake_call": {
+      "type": "object",
+      "required": ["op", "args"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "testing.fake" },
+        "args": {
+          "type": "object",
+          "required": ["steps"],
+          "additionalProperties": false,
+          "properties": {
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "oneOf": [{ "$ref": "#/$defs/script_line" }, { "$ref": "#/$defs/call_line" }, { "$ref": "#/$defs/read_line" }] }
             }
           }
         }
+      }
+    },
+    "script_line": {
+      "description": "Tells the fake what the person or the API does. Without expect it must only be taken.",
+      "type": "object",
+      "required": ["script"],
+      "additionalProperties": false,
+      "properties": {
+        "script": { "enum": ["approve", "deny", "answer", "expire", "no_answer", "fail", "no_network"] },
+        "args": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "answers": { "type": "object", "additionalProperties": { "type": "string" } },
+            "status": { "type": "integer" },
+            "code": { "type": "string" }
+          }
+        },
+        "expect": { "$ref": "#/$defs/line_expect" }
+      }
+    },
+    "call_line": {
+      "description": "One call of the fake's client. Without expect it must only succeed.",
+      "type": "object",
+      "required": ["op", "args"],
+      "additionalProperties": false,
+      "properties": { "op": { "$ref": "#/$defs/op" }, "args": { "type": "object" }, "expect": { "$ref": "#/$defs/line_expect" } }
+    },
+    "read_line": {
+      "description": "What the fake says was sent, equal in every field.",
+      "type": "object",
+      "required": ["read", "expect"],
+      "additionalProperties": false,
+      "properties": { "read": { "enum": ["sent", "sent_posts", "sent_asks"] }, "expect": { "$ref": "#/$defs/line_expect" } }
+    },
+    "line_expect": {
+      "description": "As expect, without retries: the fake's client has no on_retry.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["ok", "result"],
+          "additionalProperties": false,
+          "properties": {
+            "ok": { "const": true },
+            "result": { "description": "As in expect_ok; {\"match\": …}, {\"not\": …} and {\"result_of\": …} may stand anywhere in it." },
+            "replayed": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["ok", "error"],
+          "additionalProperties": false,
+          "properties": {
+            "ok": { "const": false },
+            "error": { "oneOf": [{ "$ref": "#/$defs/error" }, { "$ref": "#/$defs/mistake" }] }
+          }
+        }
+      ]
+    },
+    "mistake": {
+      "description": "A line of the user's test is wrong or missing; none of the SDK's errors.",
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "mistake" },
+        "names": {
+          "description": "Names of interface.json that the text must hold, as this SDK writes them.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "says": { "description": "Texts it must hold.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
       }
     },
     "client": {
@@ -300,6 +416,7 @@
           "additionalProperties": false,
           "properties": {
             "type": { "const": "network" },
+            "url": { "description": "Listed only where the address is no address of the mock.", "type": "string" },
             "reason": { "description": "Listed only for the two reasons that are the same everywhere.", "enum": ["timeout", "redirect"] }
           }
         },

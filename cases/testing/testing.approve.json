@@ -1,0 +1,173 @@
+{
+  "id": "testing.approve",
+  "title": "The person approves: the wait ends in an approval, and the fake shows the whole ask that was sent",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.create", "asks.create_and_wait", "asks.get", "asks.wait", "asks.wait_for_answer", "testing.fake"],
+  "steps": [
+    {
+      "title": "create and wait",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ],
+                  "ref": "deploy-8841"
+                }
+              },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "end": "answered",
+                  "ask": {
+                    "title": "Ship v2.4.1?",
+                    "ref": "deploy-8841",
+                    "questions": [
+                      { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                    ],
+                    "status": "answered",
+                    "answer": {
+                      "answers": { "confirm": { "options": ["approve"] } },
+                      "answered_by": { "first_name": "Test", "last_name": "Person" },
+                      "answered_as": "recipient",
+                      "source": "app"
+                    }
+                  }
+                },
+                "replayed": false
+              }
+            },
+            { "op": "approved", "args": { "result": { "result_of": 2 } }, "expect": { "ok": true, "result": true } },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/asks",
+                    "json": {
+                      "title": "Ship v2.4.1?",
+                      "questions": [
+                        { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                      ],
+                      "ref": "deploy-8841"
+                    },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "read": "sent_asks",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "title": "Ship v2.4.1?",
+                    "questions": [
+                      { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                    ],
+                    "ref": "deploy-8841"
+                  }
+                ]
+              }
+            },
+            { "read": "sent_posts", "expect": { "ok": true, "result": [] } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a new ask is pending, and each way to read it shows the answer",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                },
+                "idempotency_key": "ask:deploy-8841"
+              },
+              "expect": { "ok": true, "result": { "title": "Ship v2.4.1?", "status": "pending", "answer": null }, "replayed": false }
+            },
+            { "op": "approved", "args": { "ask": { "result_of": 2 } }, "expect": { "ok": true, "result": false } },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "id": { "result_of": 2, "field": "id" },
+                  "title": "Ship v2.4.1?",
+                  "status": "answered",
+                  "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+                }
+              }
+            },
+            { "op": "approved", "args": { "ask": { "result_of": 4 } }, "expect": { "ok": true, "result": true } },
+            {
+              "op": "asks.wait",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "id": { "result_of": 2, "field": "id" },
+                  "status": "answered",
+                  "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+                }
+              }
+            },
+            {
+              "op": "asks.wait_for_answer",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "end": "answered",
+                  "ask": { "id": { "result_of": 2, "field": "id" }, "answer": { "answers": { "confirm": { "options": ["approve"] } } } }
+                },
+                "replayed": false
+              }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/asks",
+                    "json": {
+                      "title": "Ship v2.4.1?",
+                      "questions": [
+                        { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                      ]
+                    },
+                    "idempotency_key": "ask:deploy-8841"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

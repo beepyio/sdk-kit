@@ -21,6 +21,7 @@ const op = (kit, name) => kit.interface.ops.find((o) => o.op === name);
 const type = (kit, name) => [...kit.models.returned, ...kit.models.request.types].find((t) => t.name === name);
 const caseOf = (kit, id) => kit.cases.find((c) => c.data.id === id).data;
 const RETRY = "retry.429-rate-limited-retry-after";
+const linesOf = (kit, id) => (caseOf(kit, id).steps?.[0] ?? caseOf(kit, id)).call.args.steps;
 
 test("the kit as it is has nothing wrong", () => assert.deepEqual(lint(loaded), []));
 
@@ -77,6 +78,27 @@ for (const [what, change, says] of [
   ["a fixture the contract does not allow", (k) => (k.fixtures.find((f) => f.name === "ask.pending").data.status = "waiting"), /"waiting" is not one of pending/],
   ["a value Go cannot tell from a missing one", (k) => (k.fixtures.find((f) => f.name === "ask.pending").data.questions[0].multi = false), /ask\.pending\.json: questions\.multi is false, which Go reads/],
   ["the same in the arguments of a call", (k) => (caseOf(k, "asks.create").steps[0].call.args.body.questions[0].options[1].recommended = false), /options\.recommended is false/],
+  ["an async client without a name", (k) => delete k.interface.client.async.python.type, /client\.async: python has no type/],
+  ["a line of the script without a name", (k) => delete k.interface.testing.script[0].go, /testing\.approve: go is undefined, the rule gives Approve/],
+  ["a name of the helper against the rule", (k) => (k.interface.testing.script[4].php = "no_answer()"), /testing\.no_answer: php is no_answer\(\), the rule gives noAnswer/],
+  ["a helper that cannot be made in a language", (k) => delete k.interface.testing.fake.make.rust, /testing\.fake\.make: has no name for rust/],
+  ["a helper without its async client", (k) => delete k.interface.testing.fake.async_client, /testing\.fake\.async_client: has no name for python/],
+  ["a field of a sent request against the rule", (k) => (k.interface.testing.types[0].fields[2].go = "Json"), /SentRequest\.json: go is Json, the rule gives JSON/],
+  ["a line that no case may write", (k) => k.interface.testing.script.pop(), /testing\.script: not the lines a case may write/],
+  ["a list that no case may read", (k) => k.interface.testing.reads.pop(), /testing\.reads: not what a case may read/],
+  ["a check of the facade that is missing", (k) => k.interface.laravel.testing.methods.pop(), /laravel\.testing: not the methods/],
+  ["a check of the facade under another name", (k) => (k.interface.laravel.testing.methods[1].forms = { "Beepy::assertSent()": "x" }), /assertPostSent has no form/],
+  ["a line on the fake that is none", (k) => linesOf(k, "testing.deny").push({ script: "shrug" }), /"shrug" is not one of/],
+  ["a script line with a wrong argument", (k) => (linesOf(k, "testing.deny")[0].args = { code: "x" }), /line 1: deny takes nothing/],
+  ["a failure line without its code", (k) => delete linesOf(k, "testing.fail")[0].args.code, /line 1: fail takes status, code/],
+  ["a line that refers to a later one", (k) => (linesOf(k, "testing.deny")[2].args.result.result_of = 3), /step 3 refers to 3, which is no earlier step/],
+  ["a reference that says too much", (k) => (linesOf(k, "testing.deny")[2].args.result.name = "x"), /is no reference/],
+  ["a call on the fake the client does not have", (k) => (linesOf(k, "testing.deny")[1].op = "webhook.verify"), /line 2: the client has no webhook\.verify/],
+  ["a call on the fake without its required field", (k) => delete linesOf(k, "testing.deny")[1].args.body.title, /line 2: asks\.create_and_wait needs the field "title"/],
+  ["a call on the fake that ops does not name", (k) => caseOf(k, "testing.deny").ops.shift(), /ops is not the list of the ops it calls/],
+  ["a mistake that names nothing", (k) => (linesOf(k, "testing.unknown-call")[0].expect.error.names = ["shrug"]), /"shrug" is no name of the helper/],
+  ["a signed event without its data", (k) => delete caseOf(k, "testing.signed-event").steps[0].call.args.data, /testing\.signed_event needs "data"/],
+  ["a webhook check in a case", (k) => (caseOf(k, "testing.signed-event").steps[1].call.args.payload = "{}"), /belong in webhook\/vectors\.json/],
   ["a webhook vector without a clock", (k) => delete k.vectors.vectors[0].now, /has no "now"/],
 ]) {
   test(`lint finds ${what}`, () => {
@@ -131,6 +153,10 @@ for (const [line, what, change, says] of [
   [1, "a reason left empty", (k) => (k.leftOut[0].reason = " "), /getPostBody has no reason/],
   [2, "an op without a case", (k) => k.cases[0].data.ops.splice(0, 1), /key\.get has no case/],
   [2, "a case for an op that does not exist", (k) => k.cases[0].data.ops.push("posts.make"), /"posts\.make", which does not exist/],
+  [2, "an op that only a case of the test helper calls", (k) => {
+    k.cases[0].data.ops = k.cases[0].data.ops.filter((o) => o !== "posts.create");
+    k.cases.push({ data: { id: "testing.approve", ops: ["posts.create", "testing.fake"] } });
+  }, /posts\.create has no case/],
   [2, "no webhook vectors", (k) => (k.vectors.vectors = []), /webhook\.verify has no case/],
   [3, "a full fixture that is missing", (k) => k.fixtures.shift(), /Post has no fixtures\/post\.full\.json/],
   [3, "a property missing deep inside", (k) => delete k.fixtures.find((f) => f.name === "ask.full").data.answer.answers.confirm.text, /answer\.answers\.\*\.text/],

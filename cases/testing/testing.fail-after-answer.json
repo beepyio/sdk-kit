@@ -1,0 +1,168 @@
+{
+  "id": "testing.fail-after-answer",
+  "title": "A failure line starts when every ask line above it is taken",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.cancel", "asks.create", "asks.create_and_wait", "asks.get", "posts.create", "testing.fake"],
+  "steps": [
+    {
+      "title": "the ask is approved, the post after it fails",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            { "script": "no_network" },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": {
+                "ok": true,
+                "result": { "end": "answered", "ask": { "answer": { "answers": { "confirm": { "options": ["approve"] } } } } }
+              }
+            },
+            { "op": "approved", "args": { "result": { "result_of": 3 } }, "expect": { "ok": true, "result": true } },
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Deployed" } },
+              "expect": { "ok": false, "error": { "type": "network", "url": "https://beepy.invalid" } }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "method": "POST",
+                    "path": "/v1/asks",
+                    "json": {
+                      "title": "Ship v2.4.1?",
+                      "questions": [
+                        { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                      ]
+                    },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  },
+                  {
+                    "method": "POST",
+                    "path": "/v1/posts",
+                    "json": { "title": "Deployed" },
+                    "idempotency_key": {
+                      "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "only reads of an ask that has its own line go on",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "deny" },
+            { "script": "fail", "args": { "status": 503, "code": "service_unavailable" } },
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Deploy started" } },
+              "expect": { "ok": true, "result": { "title": "Deploy started" } }
+            },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "status": "pending" } }
+            },
+            {
+              "op": "asks.cancel",
+              "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" },
+              "expect": { "ok": false, "error": { "type": "api", "status": 503, "code": "service_unavailable" } }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 4, "field": "id" } },
+              "expect": { "ok": true, "result": { "status": "answered", "answer": { "answers": { "confirm": { "options": ["deny"] } } } } }
+            },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.2?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "api", "status": 503, "code": "service_unavailable" } }
+            },
+            {
+              "read": "sent_asks",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "title": "Ship v2.4.1?",
+                    "questions": [
+                      { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                    ]
+                  },
+                  {
+                    "title": "Ship v2.4.2?",
+                    "questions": [
+                      { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "an ask without a line cannot be read any more",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            { "script": "no_network" },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 1, "field": "id" } },
+              "expect": { "ok": false, "error": { "type": "network", "url": "https://beepy.invalid" } }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

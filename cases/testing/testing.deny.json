@@ -1,0 +1,48 @@
+{
+  "id": "testing.deny",
+  "title": "The person denies: the ask is answered, and it is no approval",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.create_and_wait", "testing.fake"],
+  "call": {
+    "op": "testing.fake",
+    "args": {
+      "steps": [
+        { "script": "deny" },
+        {
+          "op": "asks.create_and_wait",
+          "args": {
+            "body": {
+              "title": "Ship v2.4.1?",
+              "questions": [
+                { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+              ]
+            }
+          },
+          "expect": {
+            "ok": true,
+            "result": {
+              "end": "answered",
+              "ask": { "status": "answered", "answer": { "answers": { "confirm": { "options": ["deny"] } } } }
+            },
+            "replayed": false
+          }
+        },
+        { "op": "approved", "args": { "result": { "result_of": 2 } }, "expect": { "ok": true, "result": false } },
+        {
+          "read": "sent_asks",
+          "expect": {
+            "ok": true,
+            "result": [
+              {
+                "title": "Ship v2.4.1?",
+                "questions": [
+                  { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

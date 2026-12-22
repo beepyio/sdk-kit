@@ -1,0 +1,150 @@
+{
+  "id": "testing.signed-event",
+  "title": "A signed event passes the SDK's own check of webhooks",
+  "since": "1.0.0",
+  "ops": ["approved", "testing.signed_event", "webhook.verify"],
+  "steps": [
+    {
+      "title": "an event is signed",
+      "call": {
+        "op": "testing.signed_event",
+        "args": {
+          "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+          "type": "ask.answered",
+          "data": {
+            "ask": {
+              "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+              "title": "Ship v2.4.1?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": {
+        "ok": true,
+        "result": {
+          "payload": { "match": "^\\{" },
+          "headers": {
+            "webhook-id": { "match": "^\\S+$" },
+            "webhook-timestamp": { "match": "^\\d{10}$" },
+            "webhook-signature": { "match": "^v1," }
+          }
+        }
+      }
+    },
+    {
+      "title": "it is verified at the real time",
+      "now": "real",
+      "call": {
+        "op": "webhook.verify",
+        "args": {
+          "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+          "tolerance_s": 60,
+          "headers": { "result_of": 1, "field": "headers" },
+          "payload": { "result_of": 1, "field": "payload" }
+        }
+      },
+      "timeline": [],
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": { "result_of": 1, "field": "headers.webhook-id" },
+          "type": "ask.answered",
+          "timestamp": { "match": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d" },
+          "data": {
+            "ask": {
+              "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+              "title": "Ship v2.4.1?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          },
+          "ask": { "id": "0193f0a9-1111-7aaa-8bbb-000000000001", "title": "Ship v2.4.1?", "status": "answered" }
+        }
+      }
+    },
+    {
+      "title": "its ask is an approval",
+      "call": { "op": "approved", "args": { "ask": { "result_of": 2, "field": "ask" } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "the same event again has another ID",
+      "call": {
+        "op": "testing.signed_event",
+        "args": {
+          "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+          "type": "ask.answered",
+          "data": {
+            "ask": {
+              "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+              "title": "Ship v2.4.1?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": { "headers": { "webhook-id": { "not": { "result_of": 1, "field": "headers.webhook-id" } } } } }
+    },
+    {
+      "title": "and is verified too",
+      "now": "real",
+      "call": {
+        "op": "webhook.verify",
+        "args": {
+          "secret": "whsec_a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=",
+          "tolerance_s": 60,
+          "headers": { "result_of": 4, "field": "headers" },
+          "payload": { "result_of": 4, "field": "payload" }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": { "id": { "result_of": 4, "field": "headers.webhook-id" }, "type": "ask.answered" } }
+    },
+    {
+      "title": "a secret that is not base64",
+      "call": {
+        "op": "testing.signed_event",
+        "args": {
+          "secret": "whsec_not base64",
+          "type": "ask.answered",
+          "data": {
+            "ask": {
+              "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+              "title": "Ship v2.4.1?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_secret" } }
+    },
+    {
+      "title": "an empty secret",
+      "call": {
+        "op": "testing.signed_event",
+        "args": {
+          "secret": "whsec_",
+          "type": "ask.answered",
+          "data": {
+            "ask": {
+              "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+              "title": "Ship v2.4.1?",
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "webhook", "reason": "bad_secret" } }
+    }
+  ]
+}

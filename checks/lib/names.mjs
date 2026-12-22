@@ -5,6 +5,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { clientFindings, goClientNames } from "./client-names.mjs";
 import { capital, goName } from "./go-name.mjs";
+import { testingFindings } from "./testing-names.mjs";
 
 const LANGUAGES = ["ts", "python", "php", "go", "rust"];
 const WRITE_KEY = "Idempotency-Key";
@@ -173,7 +174,7 @@ function returnFinding(kit, op) {
 function operationFindings(kit) {
   const { contract, interface: face, models } = kit;
   const found = [];
-  const known = [...models.returned, ...models.ours].map((t) => t.name).concat("boolean");
+  const known = [...models.returned, ...models.ours, ...face.testing.types].map((t) => t.name).concat("boolean");
   const names = face.ops.map((o) => o.op);
   if (new Set(names).size !== names.length) found.push("interface.json: an op is there twice");
 
@@ -242,5 +243,5 @@ function operationFindings(kit) {
 
 /** Everything in the three names files that does not fit the contract, the naming rules or each other. */
 export function nameFindings(kit) {
-  return [...modelFindings(kit), ...operationFindings(kit), ...clientFindings(kit)];
+  return [...modelFindings(kit), ...operationFindings(kit), ...clientFindings(kit), ...testingFindings(kit)];
 }

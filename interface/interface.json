@@ -31,6 +31,16 @@
       "go": "beepy.NewFromEnv(opts...)",
       "rust": "Beepy::from_env()?"
     },
+    "async": {
+      "note": "the client for async code: the same options, methods, arguments, results and errors, with await in front of a call; approved and Webhook have no async form. Python only: Go and Rust need none, PHP has none",
+      "python": {
+        "type": "AsyncBeepy",
+        "import": "from beepyio import AsyncBeepy",
+        "make": "AsyncBeepy(api_key)",
+        "from_env": "AsyncBeepy.from_env()",
+        "block": "async with AsyncBeepy(…) as beepy:"
+      }
+    },
     "resources": [
       { "name": "key", "ts": "key", "python": "key", "php": "key()", "go": "Key", "go_type": "KeyService", "rust": "key()", "rust_type": "beepy::resources::Key" },
       { "name": "posts", "ts": "posts", "python": "posts", "php": "posts()", "go": "Posts", "go_type": "PostsService", "rust": "posts()", "rust_type": "beepy::resources::Posts" },
@@ -214,6 +224,29 @@
       },
       { "name": "Beepy\\Laravel\\Http\\Middleware\\VerifyWebhook", "alias": "beepy.webhook", "what": "400 without detail when the check fails; the event is $request->attributes->get('beepy_event')" }
     ],
+    "testing": {
+      "note": "static methods of the facade. fake() puts the PHP SDK's FakeBeepy in the place of the client and returns it. The other three pass when what stands beside the form is true, and fail the test when fake() was not called",
+      "methods": [
+        { "name": "fake", "forms": { "Beepy::fake()": "returns the Beepy\\Testing\\FakeBeepy; a second one starts empty" } },
+        {
+          "name": "assertPostSent",
+          "forms": {
+            "Beepy::assertPostSent()": "a post was sent",
+            "Beepy::assertPostSent(fn (array $post) => …)": "the function returns true for an entry of sentPosts()",
+            "Beepy::assertPostSent(2)": "exactly 2 posts were sent; 0 = none"
+          }
+        },
+        {
+          "name": "assertAskSent",
+          "forms": {
+            "Beepy::assertAskSent()": "an ask was sent",
+            "Beepy::assertAskSent(fn (array $ask) => …)": "the function returns true for an entry of sentAsks()",
+            "Beepy::assertAskSent(2)": "exactly 2 asks were sent; 0 = none"
+          }
+        },
+        { "name": "assertNothingSent", "forms": { "Beepy::assertNothingSent()": "sent() is empty: no post, no ask, no run, no change" } }
+      ]
+    },
     "post_goes_to": ["BeepyMessage::channel()", "$notifiable->routeNotificationFor('beepy')", "config('beepy.channel_id')", "nothing sent: the key's default channel"],
     "idempotency_key": "the message's own, else the id of the notification",
     "user_agent": "beepy-laravel/<version> beepy-sdk-php/<version> php/<major.minor>"
@@ -233,6 +266,77 @@
     "note": "the types an option or a builder has where a language names them; Python and PHP take arguments and have none",
     "go": { "client": "ClientOption", "call": "CallOption", "webhook": "WebhookOption" },
     "rust": { "client_builder": "beepy::BeepyBuilder" }
+  },
+  "testing": {
+    "note": "the test helper: the SDK's own client with a network and a clock that are not real. It has an import of its own and is no option of the client. The TypeScript SDK gets it with 0.2.0",
+    "module": {
+      "ts": "@beepyio/sdk/testing",
+      "python": "beepyio.testing",
+      "php": "Beepy\\Testing",
+      "go": "github.com/beepyio/beepy-go/beepytest",
+      "rust": "beepy::testing (feature testing)"
+    },
+    "fake": {
+      "type": { "ts": "FakeBeepy", "python": "FakeBeepy", "php": "FakeBeepy", "go": "*beepytest.Fake", "rust": "FakeBeepy" },
+      "make": { "ts": "createFakeBeepy()", "python": "FakeBeepy()", "php": "new FakeBeepy()", "go": "beepytest.New(t)", "rust": "FakeBeepy::new()" },
+      "client": { "ts": "client", "python": "client", "php": "client", "go": "Client", "rust": "client()" },
+      "async_client": { "python": "async_client" }
+    },
+    "script": [
+      { "name": "approve", "kind": "ask", "arguments": [], "ts": "approve()", "python": "approve()", "php": "approve()", "go": "Approve()", "rust": "approve()" },
+      { "name": "deny", "kind": "ask", "arguments": [], "ts": "deny()", "python": "deny()", "php": "deny()", "go": "Deny()", "rust": "deny()" },
+      { "name": "answer", "kind": "ask", "arguments": [{ "name": "answers", "type": "map<string>" }], "ts": "answer()", "python": "answer()", "php": "answer()", "go": "Answer()", "rust": "answer()" },
+      { "name": "expire", "kind": "ask", "arguments": [], "ts": "expire()", "python": "expire()", "php": "expire()", "go": "Expire()", "rust": "expire()" },
+      { "name": "no_answer", "kind": "ask", "arguments": [], "ts": "noAnswer()", "python": "no_answer()", "php": "noAnswer()", "go": "NoAnswer()", "rust": "no_answer()" },
+      { "name": "fail", "kind": "failure", "arguments": [{ "name": "status", "type": "integer" }, { "name": "code", "type": "string" }], "ts": "fail()", "python": "fail()", "php": "fail()", "go": "Fail()", "rust": "fail()" },
+      { "name": "no_network", "kind": "failure", "arguments": [], "ts": "noNetwork()", "python": "no_network()", "php": "noNetwork()", "go": "NoNetwork()", "rust": "no_network()" }
+    ],
+    "reads": [
+      { "name": "sent", "type": "SentRequest[]", "ts": "sent", "python": "sent", "php": "sent()", "go": "Sent()", "rust": "sent()" },
+      { "name": "sent_posts", "type": "PostCreate[]", "ts": "sentPosts", "python": "sent_posts", "php": "sentPosts()", "go": "SentPosts()", "rust": "sent_posts()" },
+      { "name": "sent_asks", "type": "AskCreate[]", "ts": "sentAsks", "python": "sent_asks", "php": "sentAsks()", "go": "SentAsks()", "rust": "sent_asks()" }
+    ],
+    "signed_event": {
+      "arguments": [
+        { "name": "secret", "type": "string" },
+        { "name": "type", "type": "string" },
+        { "name": "data", "type": "map<any>" }
+      ],
+      "ts": "signedEvent(secret, type, data)",
+      "python": "signed_event(secret, type, data)",
+      "php": "new SignedEvent($secret, $type, $data)",
+      "go": "SignedEvent(t, secret, type, data) → (payload, headers)",
+      "rust": "signed_event(secret, type, data)?"
+    },
+    "types": [
+      {
+        "name": "SentRequest",
+        "what": "one request that is not a GET, listed once however many tries it took",
+        "fields": [
+          { "name": "method", "type": "string", "optional": false, "go": "Method" },
+          { "name": "path", "type": "string", "optional": false, "go": "Path", "note": "as it was sent, percent-encoded" },
+          { "name": "json", "type": "any", "optional": true, "go": "JSON", "note": "the body" },
+          { "name": "idempotency_key", "type": "string", "optional": true, "ts": "idempotencyKey", "go": "IdempotencyKey" }
+        ]
+      },
+      {
+        "name": "SignedEvent",
+        "languages": ["ts", "python", "php", "rust"],
+        "what": "exactly what Webhook.verify takes; Go returns the two values",
+        "fields": [
+          { "name": "payload", "type": "raw body", "optional": false },
+          { "name": "headers", "type": "map<string>", "optional": false }
+        ]
+      }
+    ],
+    "mistake": {
+      "meaning": "a line of the test is wrong or missing. It is none of the SDK's errors, and every later use of the fake raises it again",
+      "ts": "Error",
+      "python": "AssertionError",
+      "php": "\\AssertionError",
+      "go": "t.Error; the call returns a *beepy.NetworkError",
+      "rust": "panic"
+    }
   },
   "ops": [
     {
@@ -778,6 +882,43 @@
         "php": { "access": ["verify"], "signature": "(new Webhook($secret))->verify($payload, $headers)" },
         "go": { "access": ["Verify"], "signature": "beepy.NewWebhook(secret) then wh.Verify(payload, headers)" },
         "rust": { "access": ["verify"], "signature": "Webhook::new(secret)?.verify(payload, &WebhookHeaders)" }
+      }
+    },
+    {
+      "op": "testing.fake",
+      "operations": [],
+      "on": ["testing"],
+      "arguments": [
+        { "name": "steps", "in": "call", "type": "any", "required": true }
+      ],
+      "options": [],
+      "note": "plays a whole test on one fake: script lines, calls of its client, and reads of what was sent; every name is under testing",
+      "returns": { "type": null },
+      "names": {
+        "ts": null,
+        "python": { "access": ["FakeBeepy"], "signature": "FakeBeepy()" },
+        "php": { "access": ["FakeBeepy"], "signature": "new FakeBeepy()" },
+        "go": { "access": ["New"], "signature": "beepytest.New(t)" },
+        "rust": { "access": ["FakeBeepy", "new"], "signature": "FakeBeepy::new()" }
+      }
+    },
+    {
+      "op": "testing.signed_event",
+      "operations": [],
+      "on": ["testing"],
+      "arguments": [
+        { "name": "secret", "in": "call", "type": "string", "required": true },
+        { "name": "type", "in": "call", "type": "string", "required": true },
+        { "name": "data", "in": "call", "type": "map<any>", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "SignedEvent" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["signed_event"], "signature": "signed_event(secret, type, data)" },
+        "php": { "access": ["SignedEvent"], "signature": "new SignedEvent($secret, $type, $data)" },
+        "go": { "access": ["SignedEvent"], "signature": "beepytest.SignedEvent(t, secret, type, data)" },
+        "rust": { "access": ["signed_event"], "signature": "signed_event(secret, type, data)?" }
       }
     }
   ]
