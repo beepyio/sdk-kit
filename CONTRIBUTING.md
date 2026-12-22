@@ -8,6 +8,8 @@ follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through t
 ## Code
 
 - Every behavior change has a test.
+- Before a pull request, `node --test`, `node checks/lint.mjs` and `node checks/coverage.mjs` pass. [`KIT.md`](KIT.md#running-it) says
+  how to run the cases against an SDK. You need Node 22 or newer.
 - API keys are never printed, logged or written into tests and fixtures. Use made-up keys such as `bpy_test_example`.
 - A new dependency needs a reason in the pull request: what it does, its license and its size. Fewer is better.
 

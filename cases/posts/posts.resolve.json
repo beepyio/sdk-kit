@@ -1,0 +1,14 @@
+{
+  "id": "posts.resolve",
+  "title": "Resolves a post: no body and no idempotency key",
+  "since": "1.0.0",
+  "ops": ["posts.resolve"],
+  "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+      "respond": { "status": 200, "fixture": "post.resolved" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "post.resolved" } }
+}

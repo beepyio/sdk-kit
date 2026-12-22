@@ -1,0 +1,14 @@
+{
+  "id": "posts.get",
+  "title": "Reads one post",
+  "since": "1.0.0",
+  "ops": ["posts.get"],
+  "call": { "op": "posts.get", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001" },
+      "respond": { "status": 200, "fixture": "post.open" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "post.open" } }
+}

@@ -1,0 +1,87 @@
+{
+  "id": "config.base-url",
+  "title": "The API address must use https (http only for this machine) and hold no user name, query or fragment; slashes at its end are cut",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "plain http to another host",
+      "client": { "base_url": "http://api.example.invalid" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a user name",
+      "client": { "base_url": "https://someone@api.example.invalid" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a query",
+      "client": { "base_url": "{mock}?a=1" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a fragment",
+      "client": { "base_url": "{mock}#a" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "no URL at all",
+      "client": { "base_url": "api.example.invalid" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "http://127.0.0.1 is allowed",
+      "client": { "base_url": "{mock}" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false }
+    },
+    {
+      "title": "slashes at the end",
+      "client": { "base_url": "{mock}//" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false }
+    }
+  ]
+}

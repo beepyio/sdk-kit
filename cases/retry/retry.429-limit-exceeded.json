@@ -1,0 +1,48 @@
+{
+  "id": "retry.429-limit-exceeded",
+  "title": "429 limit_exceeded is final: one request, and the limit is readable in the error",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": {
+          "idempotency-key": {
+            "capture": "key1",
+            "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": {
+        "status": 429,
+        "headers": { "x-request-id": "req_b1" },
+        "problem": {
+          "type": "https://api.beepy.io/problems/limit_exceeded",
+          "code": "limit_exceeded",
+          "title": "The plan's limit is reached.",
+          "status": 429,
+          "request_id": "req_b1",
+          "limit_key": "posts_month",
+          "limit": 1000,
+          "used": 1000,
+          "resets_at": "2027-01-01T00:00:00Z"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": false,
+    "error": {
+      "type": "api",
+      "status": 429,
+      "code": "limit_exceeded",
+      "request_id": "req_b1",
+      "retry_after_s": null,
+      "problem": { "limit_key": "posts_month", "limit": 1000, "used": 1000, "resets_at": "2027-01-01T00:00:00Z" }
+    }
+  }
+}

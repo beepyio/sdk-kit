@@ -1,0 +1,94 @@
+{
+  "id": "posts.create.every-field",
+  "title": "Every field of a post is sent under its name and with its value",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "links, tags, an object as body",
+      "call": {
+        "op": "posts.create",
+        "args": {
+          "body": {
+            "title": "Deploy failed",
+            "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+            "text": "api v2.4.1 did not start",
+            "priority": "urgent",
+            "url": "https://ci.example.com/runs/42",
+            "links": [
+              { "url": "https://runbooks.example.com/deploy", "label": "Runbook" },
+              { "url": "https://files.example.com/log.txt", "kind": "attachment", "file_name": "log.txt" }
+            ],
+            "event": "deploy.failed",
+            "tags": ["deploy", "production"],
+            "tone": "error",
+            "collapse_key": "deploy:api",
+            "expires_in": 3600,
+            "body": { "exit_code": 1, "service": "api" },
+            "body_type": "json"
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": {
+              "title": "Deploy failed",
+              "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+              "text": "api v2.4.1 did not start",
+              "priority": "urgent",
+              "url": "https://ci.example.com/runs/42",
+              "links": [
+                { "url": "https://runbooks.example.com/deploy", "label": "Runbook" },
+                { "url": "https://files.example.com/log.txt", "kind": "attachment", "file_name": "log.txt" }
+              ],
+              "event": "deploy.failed",
+              "tags": ["deploy", "production"],
+              "tone": "error",
+              "collapse_key": "deploy:api",
+              "expires_in": 3600,
+              "body": { "exit_code": 1, "service": "api" },
+              "body_type": "json"
+            }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.every-field" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.every-field" }, "replayed": false }
+    },
+    {
+      "title": "code as body, with its language",
+      "call": {
+        "op": "posts.create",
+        "args": {
+          "body": { "title": "Deploy finished", "body": "print('é')\n", "body_type": "code", "language": "python" }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished", "body": "print('é')\n", "body_type": "code", "language": "python" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false }
+    }
+  ]
+}

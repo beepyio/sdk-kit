@@ -116,6 +116,23 @@ export const LINES = [
   ["no returned type uses a reserved name", reservedNames],
 ];
 
+/** The coverage file of an SDK: every op is there, and what it calls built is what its driver can call. */
+export function sdkFindings(kit, file, driverOps) {
+  const known = kit.interface.ops.map((o) => o.op);
+  const rows = Object.entries(file?.ops ?? {});
+  const built = rows.filter(([, r]) => r.status === "built").map(([op]) => op);
+  return [
+    ...known.filter((op) => !Object.hasOwn(file?.ops ?? {}, op)).map((op) => `${op} is not in the file`),
+    ...rows.filter(([op]) => !known.includes(op)).map(([op]) => `${op} is no op of the kit`),
+    ...rows.filter(([, r]) => !["built", "left_out"].includes(r.status)).map(([op]) => `${op} is neither built nor left_out`),
+    ...rows
+      .filter(([, r]) => r.status === "left_out" && (typeof r.reason !== "string" || r.reason.trim() === ""))
+      .map(([op]) => `${op} is left out without a reason`),
+    ...built.filter((op) => !driverOps.includes(op)).map((op) => `${op} is built, but the driver does not have it`),
+    ...driverOps.filter((op) => known.includes(op) && !built.includes(op)).map((op) => `the driver has ${op}, which the file does not call built`),
+  ];
+}
+
 /** The five lines with what is missing in each. */
 export function coverage(kit) {
   return LINES.map(([title, check], i) => ({ line: i + 1, title, missing: check(kit) }));

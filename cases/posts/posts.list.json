@@ -1,0 +1,57 @@
+{
+  "id": "posts.list",
+  "title": "Lists posts with every filter, then without any",
+  "since": "1.0.0",
+  "ops": ["posts.list"],
+  "steps": [
+    {
+      "title": "every filter; there is a next page",
+      "call": {
+        "op": "posts.list",
+        "args": {
+          "query": {
+            "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+            "status": "open",
+            "sender": "self",
+            "collapse_key": "deploy:api",
+            "tag": ["deploy", "production"],
+            "tone": "success",
+            "limit": 2,
+            "cursor": "bmV3ZXI+MTc5NjI3/w=="
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/v1/posts",
+            "query": {
+              "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+              "status": "open",
+              "sender": "self",
+              "collapse_key": "deploy:api",
+              "tag": ["deploy", "production"],
+              "tone": "success",
+              "limit": 2,
+              "cursor": "bmV3ZXI+MTc5NjI3/w=="
+            }
+          },
+          "respond": { "status": 200, "fixture": "post-page.with-next" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-page.with-next" } }
+    },
+    {
+      "title": "no filter, so no query; the last page",
+      "call": { "op": "posts.list", "args": {} },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/posts" },
+          "respond": { "status": 200, "fixture": "post-page.last" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-page.last" } }
+    }
+  ]
+}

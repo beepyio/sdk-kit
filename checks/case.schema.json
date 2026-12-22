@@ -57,7 +57,7 @@
       "additionalProperties": false,
       "properties": {
         "api_key": { "type": "string" },
-        "base_url": { "type": "string" },
+        "base_url": { "description": "{mock} stands for the mock's address.", "type": "string" },
         "timeout_s": { "type": "number", "minimum": 0 },
         "max_tries": { "type": "integer" },
         "user_agent": { "type": "string" }
@@ -258,7 +258,7 @@
       "additionalProperties": false,
       "properties": {
         "ok": { "const": true },
-        "result": { "description": "A fixture (equal in every field), an object (every listed field equal), or a plain value; null when the call returns nothing." },
+        "result": { "description": "A fixture, with fields put over it by merge (equal in every field), an object (every listed field equal), or a plain value; null when the call returns nothing." },
         "replayed": { "type": "boolean" },
         "extra_keys": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
         "retries": { "$ref": "#/$defs/retries" }

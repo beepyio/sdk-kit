@@ -10,6 +10,8 @@ import { fixtureNames, isMain, KIT_ROOT, loadKit, stepsOf } from "./lib/kit.mjs"
 import { nameFindings } from "./lib/names.mjs";
 
 const VERSION = /^\d+\.\d+\.\d+$/;
+/** The one case in which time really passes. */
+const TIMEOUT_CASE = "retry.timeout";
 const PROTOCOL_ARGS = {
   request: ["method", "path", "query", "json", "idempotency_key"],
   approved: ["ask", "result", "question", "option"],
@@ -70,7 +72,7 @@ function argumentFindings(kit, call) {
   return found;
 }
 
-function timelineFindings(kit, step) {
+function timelineFindings(kit, step, id) {
   const op = kit.interface.ops.find((o) => o.op === step.call.op);
   const found = [];
   const remembered = new Set();
@@ -82,6 +84,7 @@ function timelineFindings(kit, step) {
       if (step.timeline[i + 1]?.sleep_s !== undefined) found.push(`${at}: two sleeps in a row, write their sum`);
       continue;
     }
+    if (entry.respond.delay_ms !== undefined && id !== TIMEOUT_CASE) found.push(`${at}: only ${TIMEOUT_CASE} may take real time`);
     const { method, path, raw_path: raw, headers = {} } = entry.request;
     if (Array.isArray(op?.operations)) {
       const fits = op.operations.some((o) => o.method === method && pathPattern(o.path).test(path));
@@ -128,7 +131,7 @@ function caseFindings(kit) {
     if (called.size !== data.ops.length || !data.ops.every((o) => called.has(o))) found.push(`${path}: ops is not the list of the ops it calls`);
     for (const step of stepsOf(data)) {
       const where = step.title === data.title ? path : `${path} (${step.title})`;
-      found.push(...[...argumentFindings(kit, step.call), ...timelineFindings(kit, step)].map((w) => `${where}: ${w}`));
+      found.push(...[...argumentFindings(kit, step.call), ...timelineFindings(kit, step, data.id)].map((w) => `${where}: ${w}`));
     }
   }
 

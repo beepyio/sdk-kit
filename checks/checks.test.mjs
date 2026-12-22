@@ -67,6 +67,7 @@ for (const [what, change, says] of [
   ["a raw call without a path", (k) => (caseOf(k, RETRY).call = { op: "request", args: { method: "GET" } }), /request needs "path"/],
   ["a request the op never sends", (k) => (caseOf(k, RETRY).timeline[0].request.path = "/v1/asks"), /never sends POST \/v1\/asks/],
   ["a header compared with nothing", (k) => delete caseOf(k, RETRY).timeline[0].request.headers, /"key1" was not captured before/],
+  ["real time outside of the time-out case", (k) => (caseOf(k, RETRY).timeline[0].respond.delay_ms = 5), /only retry\.timeout may take real time/],
   ["two bodies in one answer", (k) => (caseOf(k, RETRY).timeline[0].respond.text = "x"), /respond/],
   ["a fixture that does not exist", (k) => (caseOf(k, RETRY).expect.result.fixture = "post.none"), /post\.none\.json is used by a case and does not exist/],
   ["a fixture nobody uses", (k) => k.fixtures.push({ ...k.fixtures[0], name: "ask.old", path: "fixtures/ask.old.json" }), /ask\.old\.json: no case uses it/],
