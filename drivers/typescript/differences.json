@@ -1,0 +1,18 @@
+{
+  "config.empty-id": {
+    "kind": "behaves_differently",
+    "what": "An empty ID is sent to the API instead of being refused before the request."
+  },
+  "headers.every-call": {
+    "kind": "behaves_differently",
+    "what": "The User-Agent names the SDK and its version, but not the language version."
+  },
+  "posts.get": { "kind": "not_built", "what": "There is no method that reads one post." },
+  "posts.list": { "kind": "not_built", "what": "There is no method that lists posts." },
+  "posts.retract": { "kind": "not_built", "what": "There is no method that retracts a post." },
+  "retry.429-bare-gateway": {
+    "kind": "behaves_differently",
+    "what": "A 429 without a problem body is final instead of being tried again."
+  },
+  "webhook.two-signatures-second-matches": { "kind": "not_built", "what": "There is no check of webhook signatures." }
+}

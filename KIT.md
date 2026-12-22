@@ -29,6 +29,7 @@ The driver judges nothing. This page is all you need to write one.
 | `fixtures/<schema>.<state>.json` | whole API answers used by the cases |
 | `webhook/vectors.json` | signed webhook messages, good and bad |
 | `mock/`, `runner/` | the mock API and the program that plays the cases |
+| `drivers/typescript/` | the driver of `@beepyio/sdk`, a complete example, and the list of cases that SDK does not pass |
 | `checks/` | checks of the kit itself |
 
 ## Names
@@ -76,7 +77,10 @@ A program that reads one JSON object per line on standard input and writes one J
 - Write nothing else to standard output. Use standard error for anything you want to see.
 - When standard input closes, exit with code 0.
 - Never stop because a call failed: a failed call is an answer too.
-- Answer within 10 seconds.
+- Answer within 10 seconds. Only `hello` may take longer, up to 5 minutes, because `go run` and `cargo run` compile first.
+
+A driver that ends, is too slow or writes something else fails the case and is started again; after three times the run gives up.
+The runner sets `BEEPY_API_KEY` and `BEEPY_API_URL` to made-up values: a client made with a key and an address must not read them.
 
 **First line, `hello`.** Answer with the SDK's name and version, as they are in its `User-Agent` (`beepy-sdk-<sdk>/<version>`: `ts`,
 `python`, `php`, `go`, `rust`), the protocol version, and every op the driver can call:
@@ -184,7 +188,8 @@ Three ops have arguments of their own:
   page, not of its items), else `[]`. The kit
   expects `[]` unless the case says otherwise. So a field the contract has and the SDK does not know turns the run red.
 - **`retries`** lists what `on_retry` heard, in order, else `[]`: the error's `type`, with `status` and `code` (`api`) or `reason`
-  (`network`); `wait_s`, the wait in seconds; `next_try`, the number of the next try.
+  (`network`); `wait_s`, the wait in seconds; `next_try`, the number of the next try. The kit expects `[]` unless the case says
+  otherwise.
 
 **The call failed:** the same line with `"ok": false` and `error` in place of `result` and `replayed`. `extra_keys` is then about the
 `problem`.
@@ -215,7 +220,8 @@ Three ops have arguments of their own:
 | `webhook` | the signature check failed | `reason` |
 | `driver` | the driver could not do its work | |
 
-Every error has `message`: the error's text, as a user would see it. **The API key must be nowhere in an answer.** The runner looks for it.
+Every error has `message`: the error's text, as a user would see it; for `api` it is the `code`. **The API key must be nowhere in an
+answer**, also not a part of a key that was refused. The runner looks for it.
 
 ## Sleep and clock
 
@@ -232,7 +238,8 @@ The mock keeps sleeps and requests in one list, so a case can say "request, 2 se
 
 ## What the mock checks
 
-It listens on `127.0.0.1`, over plain HTTP, and plays one case at a time. Requests must come in the order of the case.
+It listens on `127.0.0.1`, over plain HTTP, and plays one case at a time. Requests must come in the order of the case. Every answer
+closes its connection, so an HTTP client that repeats a request by itself on a kept connection does not disturb a case.
 
 **Each request against the case, in full:**
 - the method, and the path after percent-decoding; where a case gives `raw_path`, also the path exactly as sent;
@@ -258,7 +265,7 @@ case means the fields it lists.
 
 When a case fails, open its file: it is the whole conversation. The form is in `checks/case.schema.json`.
 
-- `call`: the op and its arguments. `client`: options other than the defaults.
+- `call`: the op and its arguments. `client`: options other than the defaults; `{mock}` in `base_url` stands for the mock's address.
 - `timeline`: each `request` the SDK must send with the answer it gets (`respond`), and the sleeps between them (`sleep_s`, exact or
   from `min` to `max`).
 - A header is exact text, or `{"match": "<pattern>"}`, `{"capture": "<name>"}` (remember it; may also have a `match`),
@@ -278,6 +285,17 @@ runs:
 
 ```bash
 node .kit/runner/run.mjs --driver "<command>" --coverage coverage.json
+```
+
+`--only retry` plays the cases whose id starts with `retry`. The exit code is 0 when all is well, 1 when something failed, 2 when the
+call was wrong. `--differences` belongs to the TypeScript SDK, which is older than the kit; a new SDK has no such list. To see the
+kit at work, run it against that SDK, in the kit's folder:
+
+```bash
+npm ci --ignore-scripts --prefix drivers/typescript
+```
+```bash
+node runner/run.mjs --driver "node drivers/typescript/driver.mjs" --differences drivers/typescript/differences.json
 ```
 
 With a local copy of the kit, set `BEEPY_KIT_DIR` to its folder before you run `scripts/kit`; nothing is fetched then.

@@ -1,0 +1,9 @@
+{
+  "name": "beepy-sdk-kit-driver-typescript",
+  "private": true,
+  "description": "Lets the kit call the published @beepyio/sdk",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "dependencies": { "@beepyio/sdk": "0.1.3" }
+}
