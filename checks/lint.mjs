@@ -41,7 +41,14 @@ function argumentFindings(kit, call) {
   if (call.op === "webhook.verify") return ["webhook checks belong in webhook/vectors.json"];
   const given = Object.keys(call.args);
   if (PROTOCOL_ARGS[op.op] !== undefined) {
-    return given.filter((k) => !PROTOCOL_ARGS[op.op].includes(k)).map((k) => `${op.op} has no argument "${k}"`);
+    const found = given.filter((k) => !PROTOCOL_ARGS[op.op].includes(k)).map((k) => `${op.op} has no argument "${k}"`);
+    if (op.op === "approved") {
+      if (given.includes("ask") === given.includes("result")) found.push("approved needs either ask or result");
+      if (given.includes("question") !== given.includes("option")) found.push("approved needs question and option, or neither");
+    } else {
+      for (const k of ["method", "path"]) if (!given.includes(k)) found.push(`request needs "${k}"`);
+    }
+    return found;
   }
   const options = op.options.map((o) => (o === "timeout" ? "timeout_s" : o));
   const allowed = [...op.arguments.map((a) => a.name), ...options];

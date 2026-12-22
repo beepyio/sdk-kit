@@ -46,6 +46,8 @@ for (const [what, change, says] of [
   ["two cases with one id", (k) => k.cases.push(structuredClone(k.cases[0])), /is also in/],
   ["a body field the SDKs do not offer", (k) => (caseOf(k, RETRY).call.args.body.connection_id = "x"), /does not offer the field "connection_id"/],
   ["a call without its required field", (k) => delete caseOf(k, RETRY).call.args.body.title, /posts\.create needs the field "title"/],
+  ["approved with only half of its arguments", (k) => (caseOf(k, RETRY).call = { op: "approved", args: { ask: {}, option: "go" } }), /question and option, or neither/],
+  ["a raw call without a path", (k) => (caseOf(k, RETRY).call = { op: "request", args: { method: "GET" } }), /request needs "path"/],
   ["a request the op never sends", (k) => (caseOf(k, RETRY).timeline[0].request.path = "/v1/asks"), /never sends POST \/v1\/asks/],
   ["a header compared with nothing", (k) => delete caseOf(k, RETRY).timeline[0].request.headers, /"key1" was not captured before/],
   ["two bodies in one answer", (k) => (caseOf(k, RETRY).timeline[0].respond.text = "x"), /respond/],
