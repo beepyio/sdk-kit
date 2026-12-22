@@ -7,13 +7,33 @@
     "kind": "behaves_differently",
     "what": "The type api and the limit 100 are always sent, and the caller can give only a cursor."
   },
+  "config.dot-id": {
+    "kind": "behaves_differently",
+    "what": "An ID of one dot or two is put into the path, and the request goes to another address."
+  },
   "config.empty-id": {
     "kind": "behaves_differently",
     "what": "An empty ID is sent to the API instead of being refused before the request."
   },
+  "config.header-value": {
+    "kind": "behaves_differently",
+    "what": "An idempotency key or product token that a header cannot carry is a network error and is tried again, or it is sent trimmed or empty."
+  },
+  "config.time-limit-zero": {
+    "kind": "behaves_differently",
+    "what": "A time limit of 0 is taken: a call runs out of time at once and is tried again, and a wait ends after one read."
+  },
   "errors.not-a-problem": {
     "kind": "behaves_differently",
     "what": "A 200 that is not JSON is a network error and is tried again, and a list in place of the object is returned as it is."
+  },
+  "errors.problem-wrong-type": {
+    "kind": "behaves_differently",
+    "what": "The fields of a problem are handed on as they came, and a wait that is no number ends the tries."
+  },
+  "errors.wrong-type": {
+    "kind": "behaves_differently",
+    "what": "A field with another JSON type is returned as it came."
   },
   "headers.every-call": {
     "kind": "behaves_differently",

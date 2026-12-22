@@ -1,0 +1,43 @@
+{
+  "id": "config.dot-id",
+  "title": "An ID or run key that is one dot or two is refused before any request: a server may read it as another path",
+  "since": "1.0.0",
+  "ops": ["posts.resolve", "runs.heartbeat"],
+  "steps": [
+    {
+      "title": "a post ID of one dot",
+      "call": { "op": "posts.resolve", "args": { "post_id": "." } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a post ID of two dots",
+      "call": { "op": "posts.resolve", "args": { "post_id": ".." } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a run key of one dot",
+      "call": { "op": "runs.heartbeat", "args": { "run": "." } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a run key of two dots",
+      "call": { "op": "runs.heartbeat", "args": { "run": ".." } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "dots inside a run key are part of it",
+      "call": { "op": "runs.heartbeat", "args": { "run": "v2..4" } },
+      "timeline": [
+        {
+          "request": { "method": "PATCH", "path": "/v1/runs/v2..4", "raw_path": "/v1/runs/v2..4", "json": {} },
+          "respond": { "status": 202 }
+        }
+      ],
+      "expect": { "ok": true, "result": null }
+    }
+  ]
+}

@@ -113,7 +113,7 @@ The runner sets `BEEPY_API_KEY` and `BEEPY_API_URL` to made-up values: a client 
 | `id` | give it back unchanged in the answer |
 | `base_url` | the API address for the client. In a case about bad addresses it is the bad one |
 | `kit_url` | where the driver's sleep goes ([below](#sleep-and-clock)); never given to the SDK |
-| `client` | client options. `api_key` is always there. `timeout_s` (seconds), `max_tries`, `user_agent` only when the case sets them; an option that is not there is not passed, so the SDK's own default applies |
+| `client` | client options. `api_key` is always there. `timeout_s` (seconds), `max_tries`, `user_agent` only when the case sets them, also as `0`; an option that is not there is not passed, so the SDK's own default applies |
 | `now_ms` | the time on the clock when the call starts, Unix milliseconds |
 | `op`, `args` | the method and its arguments |
 

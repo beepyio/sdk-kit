@@ -1,0 +1,84 @@
+{
+  "id": "errors.wrong-type",
+  "title": "A known field with another JSON type in a 2xx: an API error with its status, and final",
+  "since": "1.0.0",
+  "ops": ["channels.list", "posts.create", "posts.resolve"],
+  "steps": [
+    {
+      "title": "a number where the title should be",
+      "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+          "respond": { "status": 200, "fixture": "post.resolved", "merge": { "title": 7 } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "an object where the list of links should be",
+      "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+          "respond": { "status": 200, "fixture": "post.resolved", "merge": { "links": { "url": "https://example.com" } } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "a text where a number should be, in the answer to a write: the write is not sent again",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 201,
+            "headers": { "x-request-id": "req_w1" },
+            "fixture": "post-write-result.created",
+            "merge": { "revision": "1" }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": { "type": "api", "status": 201, "code": "http_201", "problem": null, "request_id": "req_w1" }
+      }
+    },
+    {
+      "title": "a text where an object inside should be",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created", "merge": { "sender": "CI" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "a number where a name should be, in an entry of a page",
+      "call": { "op": "channels.list", "args": {} },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/channels" },
+          "respond": {
+            "status": 200,
+            "json": { "data": [{ "id": "0193f0a9-3333-7aaa-8bbb-000000000001", "name": 7 }], "next_cursor": null }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    }
+  ]
+}
