@@ -139,13 +139,20 @@ export class FakeBeepy {
       return answerWith(201, post);
     }
     const post = this.#posts.get(id);
-    if (action === "resolve") return this.#changed(post ?? { id });
+    if (action === "resolve") {
+      const change = has("a resolved post stays open") ? {} : { status: "resolved", resolved_at: TIME };
+      return this.#changed(method, this.#posts, post, id, change);
+    }
     if (method === "DELETE") return post === undefined && has("a write needs a known ID") ? this.#unknown(method, id) : answerWith(has("a write that returns nothing is a 200") ? 200 : 204);
     return post === undefined ? this.#unknown(method, `/v1/posts/${id ?? ""}`) : answerWith(200, post);
   }
 
-  #changed(object) {
-    return Object.keys(object).length === 1 && has("a write needs a known ID") ? this.#unknown("a write on", object.id) : answerWith(200, object);
+  /** Keeps the change, so that a later read shows it. An object the fake does not know has only its ID and the change. */
+  #changed(method, known, object, id, change) {
+    if (object === undefined && has("a write needs a known ID")) return this.#unknown(method, id);
+    const changed = { ...(object ?? { id }), ...change };
+    if (object !== undefined && !has("a resolve or an end is only told once")) known.set(object.id, changed);
+    return answerWith(200, changed);
   }
 
   #run(method, id, action, json) {
@@ -156,7 +163,10 @@ export class FakeBeepy {
     }
     const byKey = has("a run is found by its ID only") ? undefined : [...this.#runs.values()].find((r) => r.run_key === id);
     const run = this.#runs.get(id) ?? byKey;
-    if (action === "end") return this.#changed(run ?? { id });
+    if (action === "end") {
+      const status = has("every ended run has succeeded") ? "succeeded" : (json.result ?? "succeeded");
+      return this.#changed(method, this.#runs, run, id, has("an ended run still runs") ? {} : { status, ended_at: TIME });
+    }
     if (method === "PATCH") return run === undefined && has("a write needs a known ID") ? this.#unknown(method, id) : answerWith(202);
     return run === undefined ? this.#unknown(method, `/v1/runs/${id ?? ""}`) : answerWith(200, run);
   }
