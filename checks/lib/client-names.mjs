@@ -7,8 +7,6 @@ import { goName } from "./go-name.mjs";
 
 const FOUR = ["python", "php", "go", "rust"];
 const ALL = ["ts", ...FOUR];
-/** What the SDKs have and the live TypeScript SDK does not. */
-const NOT_IN_TS = ["from_env", "webhook"];
 
 /** The option types a language must name, by what they are for. */
 const OPTION_TYPES = { go: ["client", "call", "webhook"], rust: ["client_builder"] };
@@ -89,7 +87,7 @@ export function clientFindings(kit) {
   if (isText(builder) && !/^beepy::[A-Z]\w+$/.test(builder)) found.push(`interface.json option_types: ${builder} is not a type at the root of beepy`);
 
   const verify = face.ops.find((o) => o.op === "webhook.verify");
-  needs("webhook.verify tolerance", verify?.constructor.find((a) => a.name === "tolerance")?.names, FOUR);
+  needs("webhook.verify tolerance", verify?.constructor.find((a) => a.name === "tolerance")?.names, ALL);
 
   needs("errors.base", errors.base, ALL);
   const forms = schema.$defs.error.oneOf.map((form) => form.properties);
@@ -98,7 +96,7 @@ export function clientFindings(kit) {
   }
   for (const error of errors.types) {
     const where = `errors ${error.type}`;
-    needs(where, error, NOT_IN_TS.includes(error.type) ? FOUR : ALL);
+    needs(where, error, ALL);
     const form = forms.find((f) => f.type.const === error.type) ?? {};
     const fields = error.fields.map((f) => f.name);
     for (const n of Object.keys(form)) if (n !== "type" && !fields.includes(n)) found.push(`interface.json ${where}: has no field ${n}`);

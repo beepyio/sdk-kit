@@ -1,6 +1,6 @@
 {
   "id": "headers.every-call",
-  "title": "Every request names the SDK and its language, a product token stands in front, and a cookie is never sent back",
+  "title": "Every request names the SDK and its language, or for TypeScript the runtime, a product token stands in front, and a cookie is never sent back",
   "since": "1.0.0",
   "ops": ["asks.get", "posts.create"],
   "steps": [
@@ -12,7 +12,7 @@
           "request": {
             "method": "GET",
             "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001",
-            "headers": { "user-agent": { "match": "^beepy-sdk-([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1/\\d+\\.\\d+$" } }
+            "headers": { "user-agent": { "match": "^beepy-sdk-(?:ts/\\d+\\.\\d+\\.\\d+\\S* (?:node|bun|deno)|(?!ts/)([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1)/\\d+\\.\\d+$" } }
           },
           "respond": {
             "status": 503,
@@ -26,7 +26,7 @@
             "method": "GET",
             "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001",
             "headers": {
-              "user-agent": { "match": "^beepy-sdk-([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1/\\d+\\.\\d+$" },
+              "user-agent": { "match": "^beepy-sdk-(?:ts/\\d+\\.\\d+\\.\\d+\\S* (?:node|bun|deno)|(?!ts/)([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1)/\\d+\\.\\d+$" },
               "cookie": { "absent": true }
             }
           },
@@ -49,7 +49,7 @@
             "method": "POST",
             "path": "/v1/posts",
             "headers": {
-              "user-agent": { "match": "^kit-example/1\\.0 beepy-sdk-([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1/\\d+\\.\\d+$" },
+              "user-agent": { "match": "^kit-example/1\\.0 beepy-sdk-(?:ts/\\d+\\.\\d+\\.\\d+\\S* (?:node|bun|deno)|(?!ts/)([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1)/\\d+\\.\\d+$" },
               "idempotency-key": {
                 "capture": "key1",
                 "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
