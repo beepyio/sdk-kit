@@ -1,0 +1,397 @@
+{
+  "id": "asks.create-and-wait.other-ask",
+  "title": "A new ask that comes back as another ask is an API error with its status: nothing is waited for, nothing is approved",
+  "since": "1.0.0",
+  "ops": ["asks.create_and_wait"],
+  "steps": [
+    {
+      "title": "another title with the same keys, still pending",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "title": "Order lunch?" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "another title with the same keys, answered already with Approve",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.answered", "merge": { "title": "Order lunch?" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "a title with another number in it",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.answered", "merge": { "title": "Ship v2.4.2 to production?" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "the same title with another question key",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": {
+            "status": 201,
+            "fixture": "ask.answered",
+            "merge": {
+              "questions": [
+                {
+                  "key": "lunch",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "answer": {
+                "answers": { "lunch": { "options": ["approve"] } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "app"
+              }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "the same title with another option key",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": {
+            "status": 201,
+            "fixture": "ask.answered",
+            "merge": {
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "later", "label": "Later" }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "no title, for an ask whose title has no ASCII letter",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "部署到生产环境吗？",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "部署到生产环境吗？",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.answered", "merge": { "title": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "no questions",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.answered", "merge": { "questions": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "the stored answer of an earlier call holds another ask",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          },
+          "idempotency_key": "ask:deploy-8841"
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": "ask:deploy-8841" },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "idempotent-replayed": "true" },
+            "fixture": "ask.answered",
+            "merge": { "title": "Order lunch?" }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    }
+  ]
+}

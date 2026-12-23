@@ -54,6 +54,35 @@ function decode(text) {
   return value;
 }
 
+/** The characters of a title that are compared: the API cleans titles, and never touches these. */
+function titleOf({ title }) {
+  if (typeof title !== "string") return has("a missing title reads as an empty one") ? "" : undefined;
+  if (has("titles are compared as they are")) return title;
+  const seen = title.replace(/[^!-~]/g, "");
+  if (has("titles are compared by their letters")) return seen.replace(/[^A-Za-z]/g, "").toLowerCase();
+  return seen === "" && has("a title needs an ASCII character") ? undefined : seen;
+}
+
+/** The keys of the questions and of their options, in their order, as one text. */
+function keysOf({ questions }) {
+  if (!Array.isArray(questions)) return undefined;
+  const ordered = (list) => (has("the order of the keys does not matter") ? list.sort() : list);
+  const read = (key) => (has("keys are trimmed") ? key.trim() : has("keys are compared in lower case") ? key.toLowerCase() : key);
+  const option = ({ key, label }) => (has("labels are compared") ? [read(key), label] : read(key));
+  const options = (q) => (has("no options are not an empty list") ? q.options?.map(option) : ordered((q.options ?? []).map(option)));
+  return JSON.stringify(ordered(questions.map((q) => [read(q.key), options(q) ?? null])));
+}
+
+/** True when the ask that came back is the one that was sent. */
+function isThisAsk(ask, sent) {
+  if (has("any new ask will do")) return true;
+  if (has("a new ask must be pending") && ask.status !== "pending") return false;
+  const [title, keys] = [titleOf(ask), keysOf(ask)];
+  const isSameTitle = title !== undefined && title === titleOf(sent);
+  const areSameKeys = keys !== undefined && keys === keysOf(sent);
+  return (isSameTitle || has("only the keys are compared")) && (areSameKeys || has("only the title is compared"));
+}
+
 /** The decoded secret of a webhook. */
 export function secretOf(text) {
   const plain = text.trim().replace(/^whsec_/, "");
@@ -134,13 +163,20 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
 
   function written(answer) {
     const result = read(answer);
+    if (has("any object is a written one")) return result;
     if (typeof result.id !== "string" && !has("the answer to a write needs no ID")) throw unreadable(answer);
     return result;
   }
 
   async function write(path, body, ownKey) {
     const answer = await send({ method: "POST", path, body, key: ownKey ?? crypto.randomUUID() });
-    return { result: written(answer), replayed: isReplayed(answer, ownKey), status: answer.status };
+    return { result: written(answer), replayed: isReplayed(answer, ownKey), status: answer.status, headers: answer.headers };
+  }
+
+  async function createAsk(body, ownKey) {
+    const made = await write("/v1/asks", body, ownKey);
+    if (!isThisAsk(made.result, body) && !has("any object is a written one")) throw unreadable(made);
+    return made;
   }
 
   function sameAsk(answer, askId) {
@@ -194,7 +230,7 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
   }
 
   async function createAndWait(body, ownKey, timeoutS) {
-    const { result: ask, replayed } = await write("/v1/asks", body, ownKey);
+    const { result: ask, replayed } = await createAsk(body, ownKey);
     return ask.status === "pending" ? waitForAnswer(ask.id, timeoutS, replayed) : ended(ask, replayed);
   }
 
@@ -216,7 +252,7 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
     "posts.create": (a) => write("/v1/posts", a.body, a.idempotency_key),
     "posts.resolve": async (a) => ({ result: written(await send({ method: "POST", path: `/v1/posts/${a.post_id}/resolve` })) }),
     "posts.retract": (a) => nothing({ method: "DELETE", path: `/v1/posts/${a.post_id}` }, 204),
-    "asks.create": (a) => write("/v1/asks", a.body, a.idempotency_key),
+    "asks.create": (a) => createAsk(a.body, a.idempotency_key),
     "asks.get": async (a) => ({ result: await getAsk(a.ask_id) }),
     "asks.cancel": async (a) => ({ result: await cancelAsk(a.ask_id) }),
     "asks.wait": async (a) => ({ result: await waitOnce(a.ask_id) }),

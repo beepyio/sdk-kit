@@ -6,9 +6,17 @@
     "kind": "behaves_differently",
     "what": "A new ask without an ID is returned when it says it is answered, and else waited for at an address without an ID."
   },
+  "asks.create-and-wait.other-ask": {
+    "kind": "behaves_differently",
+    "what": "A new ask is not compared with the one that was sent, so the answer of another ask is returned or waited for."
+  },
   "asks.create.no-id": {
     "kind": "behaves_differently",
     "what": "A new ask without an ID is returned as it came."
+  },
+  "asks.create.other-ask": {
+    "kind": "behaves_differently",
+    "what": "A new ask is not compared with the one that was sent, and is returned as it came."
   },
   "asks.get.other-id": {
     "kind": "behaves_differently",
