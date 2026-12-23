@@ -89,6 +89,15 @@
             "status": 200,
             "json": {
               "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
               "status": "answered",
               "answer": { "answers": { "confirm": { "options": ["approve"] } } }
             }

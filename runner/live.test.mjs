@@ -23,6 +23,7 @@ before(async () => {
   const post = { id: "p1", dry_run: true, title: "SDK release check" };
   let text;
   let runKey;
+  let ask;
   api = createServer(async (request, response) => {
     let body = "";
     for await (const part of request) body += part;
@@ -31,6 +32,7 @@ before(async () => {
     requests.push({ at, authorization: request.headers.authorization });
     if (at === "POST /v1/posts") text = sent.text;
     if (at === "POST /v1/runs") runKey = sent.run_key;
+    if (at === "POST /v1/asks") ask = { title: sent.title, questions: sent.questions };
     const [status, answer] = changed[at] ?? {
       "GET /v1/key": [200, { mode: "test", default_channel: null }],
       "GET /v1/channels": [200, { data: [{ id: "c1" }], next_cursor: null }],
@@ -38,7 +40,7 @@ before(async () => {
       "GET /v1/posts/p1": [200, { ...post, text }],
       "GET /v1/posts": [200, { data: [post], next_cursor: null }],
       "POST /v1/posts/p1/resolve": [200, { ...post, status: "resolved" }],
-      "POST /v1/asks": [201, { id: "a1", status: "answered", answer: { answers: { confirm: { options: ["approve"] } } } }],
+      "POST /v1/asks": [201, { ...ask, id: "a1", status: "answered", answer: { answers: { confirm: { options: ["approve"] } } } }],
       "POST /v1/runs": [201, { id: "r1", run_key: runKey, dry_run: true, status: "running" }],
       "PATCH /v1/runs/r1": [202, undefined],
       "POST /v1/runs/r1/end": [200, { id: "r1", status: "succeeded" }],

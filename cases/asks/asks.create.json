@@ -144,10 +144,58 @@
               "language": "python"
             }
           },
-          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "ask.pending" }
+          "respond": {
+            "status": 200,
+            "headers": { "idempotent-replayed": "true" },
+            "fixture": "ask.pending",
+            "merge": {
+              "questions": [
+                {
+                  "key": "confirm",
+                  "text": "Ship it now?",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                },
+                {
+                  "key": "regions",
+                  "text": "Where?",
+                  "options": [{ "key": "eu", "label": "Europe" }, { "key": "us", "label": "America" }],
+                  "multi": true,
+                  "allow_text": true
+                }
+              ]
+            }
+          }
         }
       ],
-      "expect": { "ok": true, "result": { "fixture": "ask.pending" }, "replayed": true }
+      "expect": {
+        "ok": true,
+        "result": {
+          "fixture": "ask.pending",
+          "merge": {
+            "questions": [
+              {
+                "key": "confirm",
+                "text": "Ship it now?",
+                "options": [
+                  { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              },
+              {
+                "key": "regions",
+                "text": "Where?",
+                "options": [{ "key": "eu", "label": "Europe" }, { "key": "us", "label": "America" }],
+                "multi": true,
+                "allow_text": true
+              }
+            ]
+          }
+        },
+        "replayed": true
+      }
     }
   ]
 }
