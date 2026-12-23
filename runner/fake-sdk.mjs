@@ -54,13 +54,19 @@ function decode(text) {
   return value;
 }
 
-/** The characters of a title that are compared: the API cleans titles, and never touches these. */
+/** Not compared in a title: control and bidi characters, which the API takes out, and every kind of space. */
+const PASSED_OVER = /[\u0000-\u0020\u007f-\u00a0\u2000-\u200f\u2028-\u202f\u205f-\u206f\u3000\ufeff]/g;
+/** The same without the spaces that are not ASCII. */
+const TAKEN_OUT = /[\u0000-\u0020\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/** What is compared of a title. */
 function titleOf({ title }) {
-  if (typeof title !== "string") return has("a missing title reads as an empty one") ? "" : undefined;
+  if (typeof title !== "string") return undefined;
   if (has("titles are compared as they are")) return title;
-  const seen = title.replace(/[^!-~]/g, "");
-  if (has("titles are compared by their letters")) return seen.replace(/[^A-Za-z]/g, "").toLowerCase();
-  return seen === "" && has("a title needs an ASCII character") ? undefined : seen;
+  if (has("only the ASCII characters of a title are compared")) return title.replace(/[^!-~]/g, "");
+  if (has("a title needs an ASCII character") && !/[!-~]/.test(title)) return undefined;
+  const seen = title.replace(has("only ASCII spaces are passed over") ? TAKEN_OUT : PASSED_OVER, "");
+  return has("titles are compared by their letters") ? seen.replace(/\P{L}/gu, "").toLowerCase() : seen;
 }
 
 /** The keys of the questions and of their options, in their order, as one text. */

@@ -400,6 +400,53 @@
         "result": { "fixture": "ask.pending", "merge": { "status": "expired", "retry_after_s": null } },
         "replayed": true
       }
+    },
+    {
+      "title": "every kind of space in the title comes back as a plain one, or not at all",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "\ufeffShip\u00a0v2.4.1\u2009to\u202f\u3000production?\u205f",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "\ufeffShip\u00a0v2.4.1\u2009to\u202f\u3000production?\u205f",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1 to production?" } }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1 to production?" } },
+        "replayed": false
+      }
     }
   ]
 }

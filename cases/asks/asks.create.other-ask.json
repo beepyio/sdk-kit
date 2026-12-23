@@ -937,6 +937,49 @@
         }
       ],
       "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "another title with the same keys, both without an ASCII letter",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "部署到生产环境吗？",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "部署到生产环境吗？",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.answered", "merge": { "title": "删除生产数据库吗？" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
     }
   ]
 }
