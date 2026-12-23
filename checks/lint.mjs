@@ -4,9 +4,9 @@
 // Checks that the kit's own files are well formed and agree with each other: `node checks/lint.mjs`.
 // Whether they are complete is the job of coverage.mjs.
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { localRefs, validate } from "./lib/json-schema.mjs";
-import { fixtureNames, isMain, KIT_ROOT, loadKit, stepsOf } from "./lib/kit.mjs";
+import { fixtureNames, isMain, KIT_ROOT, loadKit, pathIn, stepsOf } from "./lib/kit.mjs";
 import { nameFindings } from "./lib/names.mjs";
 import { isRef, refFindings } from "./lib/refs.mjs";
 import { spelled } from "./lib/testing-names.mjs";
@@ -218,7 +218,7 @@ function plainFindings(kit) {
 function licenceFindings(root) {
   return readdirSync(root, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && (/\.(mjs|js|ts|sh)$/.test(e.name) || e.parentPath.endsWith("scripts")))
-    .map((e) => relative(root, join(e.parentPath, e.name)))
+    .map((e) => pathIn(root, join(e.parentPath, e.name)))
     .filter((path) => !/(^|\/)(node_modules|\.[^/]+)\//.test(path))
     .filter((path) => !readFileSync(join(root, path), "utf8").split("\n", 2).join("\n").includes("SPDX-License-Identifier: MIT"))
     .map((path) => `${path}: has no SPDX line at the top`);

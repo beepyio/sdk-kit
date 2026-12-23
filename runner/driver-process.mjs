@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Joystery Ltd
 // Runs a driver as a program of its own and exchanges one line for one line with it.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 
 /** How long a driver whose input is closed may take to end before the closed input itself is the fault. */
@@ -17,7 +17,7 @@ const cut = (text) => (text.length > 200 ? `${text.slice(0, 200)}…` : text);
  * DriverBroken the process is stopped and must not be used again.
  */
 export function startDriver(command, env) {
-  // A group of its own (not on Windows, which has none), so that stopping it also stops what the shell started.
+  // A group of its own, so that stopping it also stops what the shell started. Windows has none: taskkill /t does it there.
   const grouped = process.platform !== "win32";
   const child = spawn(command, { shell: true, stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, ...env }, detached: grouped });
   let waiting = null;
@@ -33,7 +33,7 @@ export function startDriver(command, env) {
     if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return;
     try {
       if (grouped) process.kill(-child.pid, "SIGKILL");
-      else child.kill("SIGKILL");
+      else spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore" });
     } catch {
       // It ended by itself in the meantime.
     }
