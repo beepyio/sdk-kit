@@ -180,7 +180,7 @@
       {
         "type": "webhook",
         "meaning": "the webhook check failed",
-        "ts": null,
+        "ts": "BeepyWebhookError",
         "python": "BeepyWebhookError",
         "php": "Beepy\\Exception\\WebhookException",
         "go": "*beepy.WebhookError",
@@ -268,7 +268,7 @@
     "rust": { "client_builder": "beepy::BeepyBuilder" }
   },
   "testing": {
-    "note": "the test helper: the SDK's own client with a network and a clock that are not real. It has an import of its own and is no option of the client. The TypeScript SDK gets it with 0.2.0",
+    "note": "the test helper: the SDK's own client with a network and a clock that are not real. It has an import of its own and is no option of the client",
     "module": {
       "ts": "@beepyio/sdk/testing",
       "python": "beepyio.testing",
@@ -302,7 +302,7 @@
         { "name": "type", "type": "string" },
         { "name": "data", "type": "map<any>" }
       ],
-      "ts": "signedEvent(secret, type, data)",
+      "ts": "await signedEvent(secret, type, data)",
       "python": "signed_event(secret, type, data)",
       "php": "new SignedEvent($secret, $type, $data)",
       "go": "SignedEvent(t, secret, type, data) → (payload, headers)",
@@ -410,7 +410,7 @@
       "options": [],
       "returns": { "type": "Post" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["posts", "get"], "signature": "posts.get(postId)" },
         "python": { "access": ["posts", "get"], "signature": "posts.get(post_id)" },
         "php": { "access": ["posts", "get"], "signature": "posts()->get($postId)" },
         "go": { "access": ["Posts", "Get"], "signature": "Posts.Get(ctx, postID)" },
@@ -435,7 +435,7 @@
       "note": "tag is a list, sent as repeated tag=; the SDK does not walk all pages by itself",
       "returns": { "type": "Page", "of": "Post" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["posts", "list"], "signature": "posts.list(query)" },
         "python": { "access": ["posts", "list"], "signature": "posts.list(…)" },
         "php": { "access": ["posts", "list"], "signature": "posts()->list($filters)" },
         "go": { "access": ["Posts", "List"], "signature": "Posts.List(ctx, params)" },
@@ -471,7 +471,7 @@
       "options": [],
       "returns": { "type": null },
       "names": {
-        "ts": null,
+        "ts": { "access": ["posts", "retract"], "signature": "posts.retract(postId)" },
         "python": { "access": ["posts", "retract"], "signature": "posts.retract(post_id)" },
         "php": { "access": ["posts", "retract"], "signature": "posts()->retract($postId)" },
         "go": { "access": ["Posts", "Retract"], "signature": "Posts.Retract(ctx, postID)" },
@@ -552,7 +552,7 @@
       "options": [],
       "returns": { "type": "Page", "of": "Ask" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["asks", "list"], "signature": "asks.list(query)" },
         "python": { "access": ["asks", "list"], "signature": "asks.list(…)" },
         "php": { "access": ["asks", "list"], "signature": "asks()->list($filters)" },
         "go": { "access": ["Asks", "List"], "signature": "Asks.List(ctx, params)" },
@@ -570,7 +570,7 @@
       "options": [],
       "returns": { "type": "Ask" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["asks", "cancel"], "signature": "asks.cancel(askId)" },
         "python": { "access": ["asks", "cancel"], "signature": "asks.cancel(ask_id)" },
         "php": { "access": ["asks", "cancel"], "signature": "asks()->cancel($askId)" },
         "go": { "access": ["Asks", "Cancel"], "signature": "Asks.Cancel(ctx, askID)" },
@@ -704,7 +704,7 @@
       "note": "run is the ID or the run_key of the run",
       "returns": { "type": "Run" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["runs", "get"], "signature": "runs.get(run)" },
         "python": { "access": ["runs", "get"], "signature": "runs.get(run)" },
         "php": { "access": ["runs", "get"], "signature": "runs()->get($run)" },
         "go": { "access": ["Runs", "Get"], "signature": "Runs.Get(ctx, run)" },
@@ -727,7 +727,7 @@
       "note": "run is the ID or the run_key of the run",
       "returns": { "type": null },
       "names": {
-        "ts": null,
+        "ts": { "access": ["runs", "update"], "signature": "runs.update(run, update)" },
         "python": { "access": ["runs", "update"], "signature": "runs.update(run, …)" },
         "php": { "access": ["runs", "update"], "signature": "runs()->update($run, $update)" },
         "go": { "access": ["Runs", "Update"], "signature": "Runs.Update(ctx, run, update)" },
@@ -791,7 +791,7 @@
       "note": "nothing is sent that the caller did not give",
       "returns": { "type": "Page", "of": "Channel" },
       "names": {
-        "ts": { "access": ["channels", "list"], "signature": "channels.list(cursor)" },
+        "ts": { "access": ["channels", "list"], "signature": "channels.list(query)" },
         "python": { "access": ["channels", "list"], "signature": "channels.list(…)" },
         "php": { "access": ["channels", "list"], "signature": "channels()->list($filters)" },
         "go": { "access": ["Channels", "List"], "signature": "Channels.List(ctx, params)" },
@@ -809,7 +809,7 @@
       "options": [],
       "returns": { "type": "Channel" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["channels", "get"], "signature": "channels.get(channelId)" },
         "python": { "access": ["channels", "get"], "signature": "channels.get(channel_id)" },
         "php": { "access": ["channels", "get"], "signature": "channels()->get($channelId)" },
         "go": { "access": ["Channels", "Get"], "signature": "Channels.Get(ctx, channelID)" },
@@ -830,7 +830,7 @@
       "note": "path is written from /v1/; a 2xx with an empty body gives json none, a 2xx that is not JSON is the api error http_<status>; the types of Go and Rust are at RawRequest and RawResponse in models.json",
       "returns": { "type": "RawResponse" },
       "names": {
-        "ts": { "access": ["client"], "signature": "client.GET(…) …" },
+        "ts": { "access": ["request"], "signature": "request(method, path, { query, json, idempotencyKey })" },
         "python": { "access": ["request"], "signature": "request(method, path, query=None, json=None, idempotency_key=None)" },
         "php": { "access": ["request"], "signature": "request($method, $path, query: [], json: null, idempotencyKey: null)" },
         "go": { "access": ["Request"], "signature": "Request(ctx, method, path, *RawRequest)" },
@@ -867,7 +867,7 @@
           "type": "seconds",
           "required": false,
           "default": 300,
-          "names": { "python": "Webhook(secret, tolerance=300)", "php": "new Webhook($secret, tolerance: 300)", "go": "NewWebhook(secret, WithTolerance(time.Duration))", "rust": "Webhook::new(secret)?.tolerance(Duration)" }
+          "names": { "ts": "new Webhook(secret, { toleranceS: 300 })", "python": "Webhook(secret, tolerance=300)", "php": "new Webhook($secret, tolerance: 300)", "go": "NewWebhook(secret, WithTolerance(time.Duration))", "rust": "Webhook::new(secret)?.tolerance(Duration)" }
         }
       ],
       "arguments": [
@@ -877,7 +877,7 @@
       "options": [],
       "returns": { "type": "WebhookEvent" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["verify"], "signature": "await new Webhook(secret).verify(payload, headers)" },
         "python": { "access": ["verify"], "signature": "Webhook(secret).verify(payload, headers)" },
         "php": { "access": ["verify"], "signature": "(new Webhook($secret))->verify($payload, $headers)" },
         "go": { "access": ["Verify"], "signature": "beepy.NewWebhook(secret) then wh.Verify(payload, headers)" },
@@ -895,7 +895,7 @@
       "note": "plays a whole test on one fake: script lines, calls of its client, and reads of what was sent; every name is under testing",
       "returns": { "type": null },
       "names": {
-        "ts": null,
+        "ts": { "access": ["createFakeBeepy"], "signature": "createFakeBeepy()" },
         "python": { "access": ["FakeBeepy"], "signature": "FakeBeepy()" },
         "php": { "access": ["FakeBeepy"], "signature": "new FakeBeepy()" },
         "go": { "access": ["New"], "signature": "beepytest.New(t)" },
@@ -914,7 +914,7 @@
       "options": [],
       "returns": { "type": "SignedEvent" },
       "names": {
-        "ts": null,
+        "ts": { "access": ["signedEvent"], "signature": "await signedEvent(secret, type, data)" },
         "python": { "access": ["signed_event"], "signature": "signed_event(secret, type, data)" },
         "php": { "access": ["SignedEvent"], "signature": "new SignedEvent($secret, $type, $data)" },
         "go": { "access": ["SignedEvent"], "signature": "beepytest.SignedEvent(t, secret, type, data)" },

@@ -182,7 +182,6 @@ function operationFindings(kit) {
     const say = (why) => found.push(`interface.json ${op.op}: ${why}`);
     for (const language of LANGUAGES) {
       const name = op.names[language];
-      if (name === null && language === "ts") continue;
       if (typeof name?.signature !== "string" || !Array.isArray(name.access)) say(`has no name for ${language}`);
     }
     const extra = Object.keys(op.names).filter((l) => !LANGUAGES.includes(l));

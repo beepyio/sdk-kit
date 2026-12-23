@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { approved, BeepyApiError, BeepyNetworkError, createBeepy, SDK_VERSION } from "@beepyio/sdk";
+import { approved, BeepyApiError, BeepyNetworkError, BeepyWebhookError, createBeepy, SDK_VERSION, Webhook } from "@beepyio/sdk";
+import { createFakeBeepy, signedEvent } from "@beepyio/sdk/testing";
 
 /** The driver could not do its work; never the SDK's doing. */
 class DriverError extends Error {}
@@ -57,14 +58,101 @@ const OPS = {
     await beepy.runs.heartbeat(a.run);
     return nothing;
   },
-  "runs.end": async (beepy, a) => written("Run", await beepy.runs.end(a.run, a.body, keyOption(a))),
+  "runs.end": async (beepy, a) => {
+    const { replayed, ...run } = await beepy.runs.end(a.run, a.body, keyOption(a));
+    return written("Run", run, replayed);
+  },
+  "runs.get": async (beepy, a) => written("Run", await beepy.runs.get(a.run), false),
+  "runs.update": async (beepy, a) => {
+    await beepy.runs.update(a.run, a.body);
+    return nothing;
+  },
+  "posts.get": async (beepy, a) => written("Post", await beepy.posts.get(a.post_id)),
+  "posts.list": async (beepy, a) => written("Page", await beepy.posts.list(a.query)),
+  "posts.retract": async (beepy, a) => {
+    await beepy.posts.retract(a.post_id);
+    return nothing;
+  },
+  "asks.list": async (beepy, a) => written("Page", await beepy.asks.list(a.query)),
+  "asks.cancel": async (beepy, a) => written("Ask", await beepy.asks.cancel(a.ask_id), false),
+  "channels.get": async (beepy, a) => written("Channel", await beepy.channels.get(a.channel_id)),
+  request: async (beepy, a) => ({
+    result: await beepy.request(a.method, a.path, { query: a.query, json: a.json, ...keyOption(a) }),
+    extra_keys: [],
+  }),
+  "webhook.verify": async (_beepy, a, nowMs) => {
+    const real = Date.now;
+    Date.now = () => nowMs;
+    try {
+      const webhook = new Webhook(a.secret, { toleranceS: a.tolerance_s });
+      return { result: await webhook.verify(Buffer.from(a.payload), a.headers), extra_keys: [] };
+    } finally {
+      Date.now = real;
+    }
+  },
   // The method takes a cursor and nothing else; what it sends for type and limit is its own.
-  "channels.list": async (beepy, a) => written("Page", await beepy.channels.list(a.query?.cursor)),
+  "channels.list": async (beepy, a) => written("Page", await beepy.channels.list(a.query ?? {})),
   approved: async (_beepy, a) => ({
     result: a.question === undefined ? approved(a.ask ?? a.result) : approved(a.ask ?? a.result, { question: a.question, option: a.option }),
     extra_keys: [],
   }),
 };
+
+const extraOf = (error) => (error.type === "api" && error.problem !== null ? written("Problem", error.problem).extra_keys : []);
+
+/** The lines of a script, by the kit's names. */
+const SCRIPT = {
+  approve: (fake) => fake.approve(),
+  deny: (fake) => fake.deny(),
+  answer: (fake, a) => fake.answer(a.answers),
+  expire: (fake) => fake.expire(),
+  no_answer: (fake) => fake.noAnswer(),
+  fail: (fake, a) => fake.fail(a.status, a.code),
+  no_network: (fake) => fake.noNetwork(),
+};
+const READS = {
+  sent: (fake) => fake.sent.map(({ idempotencyKey, ...request }) => ({ ...request, idempotency_key: idempotencyKey })),
+  sent_posts: (fake) => fake.sentPosts,
+  sent_asks: (fake) => fake.sentAsks,
+};
+
+/** `args` with each `{ result_of, field }` replaced by what that line returned. */
+function filled(value, results) {
+  if (typeof value !== "object" || value === null) return value;
+  if (Array.isArray(value)) return value.map((entry) => filled(entry, results));
+  if (value.result_of === undefined) {
+    return Object.fromEntries(Object.entries(value).map(([name, entry]) => [name, filled(entry, results)]));
+  }
+  let found = results[value.result_of - 1]?.result;
+  for (const name of value.field?.split(".") ?? []) found = found?.[name];
+  if (found === undefined || found === null) throw new DriverError(`line ${value.result_of} returned no ${value.field ?? "result"}`);
+  return found;
+}
+
+async function playLine(fake, line, results) {
+  try {
+    if (line.script !== undefined) {
+      SCRIPT[line.script](fake, line.args);
+      return { ok: true, result: null };
+    }
+    if (line.read !== undefined) return { ok: true, result: READS[line.read](fake) };
+    const args = filled(line.args, results);
+    // `approved` needs no client, and asking for it after a mistake would be one more use of the fake.
+    return { ok: true, ...(await OPS[line.op](line.op === "approved" ? undefined : fake.client, args)) };
+  } catch (error) {
+    if (error instanceof DriverError) return { ok: false, error: { type: "driver", message: error.message } };
+    const known = errorOf(error);
+    return known === null ? { ok: false, error: { type: "mistake", message: error.message } } : { ok: false, error: known, extra_keys: extraOf(known) };
+  }
+}
+
+OPS["testing.fake"] = async (_beepy, { steps }) => {
+  const fake = createFakeBeepy();
+  const results = [];
+  for (const line of steps) results.push(await playLine(fake, line, results));
+  return { result: results, extra_keys: [] };
+};
+OPS["testing.signed_event"] = async (_beepy, a) => ({ result: await signedEvent(a.secret, a.type, a.data), extra_keys: [] });
 
 /** An error in the kit's words; null when it is none of the SDK's. */
 function errorOf(error) {
@@ -74,6 +162,7 @@ function errorOf(error) {
     return { type: "api", message, status, code, problem, request_id: requestId, retry_after_s: retryAfterS };
   }
   if (error instanceof BeepyNetworkError) return { type: "network", message, url: error.url, reason: error.reason };
+  if (error instanceof BeepyWebhookError) return { type: "webhook", message, reason: error.reason };
   if (error instanceof TypeError) return { type: "config", message };
   return null;
 }
@@ -111,12 +200,11 @@ async function call({ base_url: baseUrl, kit_url: kitUrl, client, now_ms: startM
       now: () => nowMs,
       onRetry,
     });
-    return { ok: true, ...(await run(beepy, args)), retries };
+    return { ok: true, ...(await run(beepy, args, nowMs)), retries };
   } catch (error) {
     const known = errorOf(error);
     if (known === null) throw error;
-    const extra = known.type === "api" && known.problem !== null ? written("Problem", known.problem).extra_keys : [];
-    return { ok: false, error: known, extra_keys: extra, retries };
+    return { ok: false, error: known, extra_keys: extraOf(known), retries };
   }
 }
 
