@@ -68,7 +68,9 @@ test("a driver that does not start fails the run", async () => {
   assert.deepEqual([ok, faults], [false, ["the driver ended (exit code 7)"]]);
 });
 
-test("a driver that closes its input and ends is reported with its end, one that lives on with the closed input", async () => {
+// On Windows the shell keeps the input open, so a write to it never fails.
+const onWindows = process.platform === "win32" ? "the shell keeps the input open" : false;
+test("a driver that closes its input and ends is reported with its end, one that lives on with the closed input", { skip: onWindows }, async () => {
   const askAfterClose = async (command) => {
     const driver = startDriver(command, {});
     await sleep(200); // the input is closed by now, so the write fails

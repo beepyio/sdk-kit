@@ -3,7 +3,7 @@
 // Reads the kit's files once, for both checks.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contractOf } from "./contract.mjs";
 import { parseYaml } from "./yaml.mjs";
@@ -16,6 +16,9 @@ export function isMain(url) {
   const started = process.argv[1];
   return started !== undefined && realpathSync(started) === fileURLToPath(url);
 }
+
+/** The path of `file` inside `root`, with "/" on every system. */
+export const pathIn = (root, file) => relative(root, file).replaceAll(sep, "/");
 
 function jsonFiles(dir) {
   if (!existsSync(dir)) return [];
@@ -48,7 +51,7 @@ export function loadKit(root = KIT_ROOT) {
   };
   const all = (dir) =>
     jsonFiles(join(root, dir)).map((file) => {
-      const path = relative(root, file);
+      const path = pathIn(root, file);
       return { path, data: json(path) };
     });
 
