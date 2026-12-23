@@ -1,0 +1,182 @@
+{
+  "id": "approved.table",
+  "title": "Approved means answered, with the one option asked for and nothing else",
+  "since": "1.0.0",
+  "ops": ["approved"],
+  "steps": [
+    {
+      "title": "Approve",
+      "call": { "op": "approved", "args": { "ask": { "fixture": "ask.answered" } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "the result of a wait that ended with Approve",
+      "call": { "op": "approved", "args": { "result": { "ask": { "fixture": "ask.answered" }, "end": "answered" } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "a stand-in's answer and a test key's answer count",
+      "call": {
+        "op": "approved",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["approve"] } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "stand_in",
+                "source": "test"
+              }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "another question and option",
+      "call": {
+        "op": "approved",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["deny"] }, "ship": { "options": ["go"] } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "app"
+              }
+            }
+          },
+          "question": "ship",
+          "option": "go"
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "Deny",
+      "call": {
+        "op": "approved",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["deny"] } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "app"
+              }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "Approve together with another option",
+      "call": {
+        "op": "approved",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["approve", "deny"] } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "app"
+              }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "a text answer",
+      "call": {
+        "op": "approved",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "text": "approve" } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "app"
+              }
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "a question nobody answered",
+      "call": { "op": "approved", "args": { "ask": { "fixture": "ask.answered" }, "question": "ship", "option": "approve" } },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "still pending",
+      "call": { "op": "approved", "args": { "ask": { "fixture": "ask.pending" } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "expired",
+      "call": { "op": "approved", "args": { "ask": { "fixture": "ask.pending", "merge": { "status": "expired" } } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "cancelled, though an answer is there",
+      "call": { "op": "approved", "args": { "ask": { "fixture": "ask.answered", "merge": { "status": "cancelled" } } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    },
+    {
+      "title": "a wait that did not end with an answer",
+      "call": { "op": "approved", "args": { "result": { "ask": { "fixture": "ask.answered" }, "end": "open" } } },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    }
+  ]
+}

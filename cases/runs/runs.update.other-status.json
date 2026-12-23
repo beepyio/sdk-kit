@@ -1,0 +1,60 @@
+{
+  "id": "runs.update.other-status",
+  "title": "Only 202 says that the update was taken: any other 2xx is an API error with its status, and final",
+  "since": "1.0.0",
+  "ops": ["runs.update"],
+  "steps": [
+    {
+      "title": "a web page with 200",
+      "call": { "op": "runs.update", "args": { "run": "deploy:api/8841", "body": { "progress": 40 } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/v1/runs/deploy:api/8841",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841",
+            "json": { "progress": 40 }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "content-type": "text/html" },
+            "text": "<html><body>Sign in to the network</body></html>"
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "200, though the body is the right one",
+      "call": { "op": "runs.update", "args": { "run": "deploy:api/8841", "body": { "progress": 40 } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/v1/runs/deploy:api/8841",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841",
+            "json": { "progress": 40 }
+          },
+          "respond": { "status": 200, "json": { "run_id": "0193f0a9-5555-7aaa-8bbb-000000000001", "seq": 2 } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "204 without a body",
+      "call": { "op": "runs.update", "args": { "run": "deploy:api/8841", "body": { "progress": 40 } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/v1/runs/deploy:api/8841",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841",
+            "json": { "progress": 40 }
+          },
+          "respond": { "status": 204 }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 204, "code": "http_204", "problem": null } }
+    }
+  ]
+}

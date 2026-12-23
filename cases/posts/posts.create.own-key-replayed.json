@@ -1,0 +1,22 @@
+{
+  "id": "posts.create.own-key-replayed",
+  "title": "The caller's idempotency key is sent as it is; a stored answer reads as replayed",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": {
+    "op": "posts.create",
+    "args": { "body": { "title": "Deploy finished" }, "idempotency_key": "deploy api/v2.4.1" }
+  },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": { "idempotency-key": "deploy api/v2.4.1" },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "post-write-result.created" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": true }
+}

@@ -1,0 +1,151 @@
+name: Contract sync
+
+# Once a day: reads the contract that beepyio/beepy-cli publishes. When it is newer and only adds to the kit's copy, opens or
+# updates one pull request with the new copy and the list of what is new, and starts CI on it. A contract that takes something
+# away fails here and opens nothing: that is a question for the people who changed it (checklists/CONTRACT-ADDITION.md).
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # with pipefail: a command that fails inside a pipe fails the step
+
+concurrency:
+  group: contract-sync
+  cancel-in-progress: false
+
+jobs:
+  contract-sync:
+    name: Published contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the branch contract-sync
+      pull-requests: write
+    outputs:
+      pushed: ${{ steps.branch.outputs.pushed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: The published contract, compared with the kit's copy
+        id: contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          path="$(node -p "require('./contract/SOURCE.json').path")"
+          commit="$(gh api "repos/beepyio/beepy-cli/commits?sha=main&path=$path&per_page=1" --jq '.[0].sha')" || fail "beepy-cli cannot be read"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || fail "beepy-cli has no commit for $path"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/public.v1.yaml" "https://raw.githubusercontent.com/beepyio/beepy-cli/$commit/$path"
+          if ! node tools/take-contract.mjs "$RUNNER_TEMP/public.v1.yaml" --commit "$commit" > "$RUNNER_TEMP/report.md"; then
+            cat "$RUNNER_TEMP/report.md" | tee -a "$GITHUB_STEP_SUMMARY"
+            fail "the published contract does more than add to the kit's copy, or cannot be read"
+          fi
+          cat "$RUNNER_TEMP/report.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet -- contract; then newer=false; else newer=true; fi
+          {
+            echo "newer=$newer"
+            echo "version=$(node -p "require('./contract/SOURCE.json').contract_version")"
+          } >> "$GITHUB_OUTPUT"
+      - name: The branch and its pull request
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWER: ${{ steps.contract.outputs.newer }}
+          VERSION: ${{ steps.contract.outputs.version }}
+          BRANCH: contract-sync
+        run: |
+          gh auth setup-git
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not) | .number][0] // empty')"
+          there="$(git ls-remote --heads origin "refs/heads/$BRANCH")"
+          if [ "$NEWER" != true ]; then
+            [ -z "$number" ] || gh pr close "$number" --repo "$GITHUB_REPOSITORY" --comment "main has the published contract."
+            [ -z "$there" ] || git push origin --delete "$BRANCH"
+            exit 0
+          fi
+          git add contract
+          # SOURCE.json holds the time of reading, so it differs every day.
+          if [ -n "$there" ] && git fetch --depth 1 origin "refs/heads/$BRANCH" &&
+            git diff --cached --quiet FETCH_HEAD -- . ':(exclude)contract/SOURCE.json'; then
+            echo "$BRANCH is main with this contract already"
+          else
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "chore: take the contract $VERSION"
+            git push --force origin "HEAD:refs/heads/$BRANCH"
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+          title="chore: take the contract $VERSION"
+          {
+            cat "$RUNNER_TEMP/report.md"
+            printf '%s\n' "" "What is new needs its names, fixtures and cases first: see \`checklists/CONTRACT-ADDITION.md\`. Cut the branch of" \
+              "that work from \`$BRANCH\`, never push to \`$BRANCH\` itself."
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$number" ]; then gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"; fi
+
+  remove-waiting-runs:
+    # The pull request workflows of a bot's pull request wait for an approval nobody gives (the workflow token opened it), and
+    # GitHub reports each as failed once the pull request is merged. No trigger can leave out a head branch, so the waiting
+    # runs are deleted. The run that start-ci starts is of another kind and stays.
+    name: Remove the pull request's waiting runs
+    needs: contract-sync
+    if: ${{ needs.contract-sync.outputs.pushed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: contract-sync
+        run: |
+          # The runs appear some seconds after the pull request changes: look for a minute.
+          for _ in 1 2 3 4 5 6; do
+            sleep 10
+            ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request&status=action_required&per_page=100" --jq "
+              .workflow_runs[]
+              | select(.conclusion == \"action_required\" and .actor.login == \"github-actions[bot]\")
+              | select(.head_branch | startswith(\"$PREFIX\"))
+              | .id")" || { echo "::warning::could not list the waiting runs"; continue; }
+            for id in $ids; do
+              if gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id"; then echo "Deleted waiting run $id"
+              else echo "::warning::could not delete the waiting run $id"; fi
+            done
+          done
+
+  start-ci:
+    # A pull request opened with the workflow token gets no CI run by itself; a started run is the one thing that token may
+    # cause. If this job fails, a person closes and reopens the pull request once: that starts the normal CI.
+    name: Start CI on the pull request
+    needs: contract-sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # start a run
+      pull-requests: read # find the open pull request
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: contract-sync
+        run: |
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName,headRefOid,isCrossRepository \
+            --jq ".[] | select((.isCrossRepository | not) and (.headRefName | startswith(\"$PREFIX\"))) | [.headRefName, .headRefOid] | @tsv" |
+          while IFS=$'\t' read -r branch sha; do
+            # Once per commit: a push to main that leaves this head as it is starts nothing.
+            ran="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=workflow_dispatch" --jq .total_count)"
+            if [ "$ran" -gt 0 ]; then echo "CI has run on $sha already"; continue; fi
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch" < /dev/null
+            echo "CI started on $branch at $sha" >> "$GITHUB_STEP_SUMMARY"
+          done

@@ -1,0 +1,24 @@
+{
+  "id": "retry.timeout",
+  "title": "An answer slower than the time limit of 0.2 s is a time-out, and the call is tried again",
+  "since": "1.0.0",
+  "ops": ["asks.get"],
+  "client": { "timeout_s": 0.2 },
+  "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+      "respond": { "status": 200, "fixture": "ask.pending", "delay_ms": 1500 }
+    },
+    { "sleep_s": { "min": 1, "max": 1.25 } },
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+      "respond": { "status": 200, "fixture": "ask.pending" }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "result": { "fixture": "ask.pending" },
+    "retries": [{ "reason": "timeout", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+  }
+}

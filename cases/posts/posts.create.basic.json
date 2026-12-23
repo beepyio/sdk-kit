@@ -1,0 +1,24 @@
+{
+  "id": "posts.create.basic",
+  "title": "A post with only a title: only the title is sent, with a new random idempotency key",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": {
+          "idempotency-key": {
+            "capture": "key1",
+            "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": { "status": 201, "fixture": "post-write-result.created" }
+    }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false }
+}

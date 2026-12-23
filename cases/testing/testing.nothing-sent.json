@@ -1,0 +1,44 @@
+{
+  "id": "testing.nothing-sent",
+  "title": "Nothing was sent: the three lists are empty",
+  "since": "1.0.0",
+  "ops": ["asks.get", "posts.get", "testing.fake"],
+  "steps": [
+    {
+      "title": "a new fake, with a line nobody took",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            { "read": "sent", "expect": { "ok": true, "result": [] } },
+            { "read": "sent_posts", "expect": { "ok": true, "result": [] } },
+            { "read": "sent_asks", "expect": { "ok": true, "result": [] } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "code that only read",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "fail", "args": { "status": 404, "code": "not_found" } },
+            {
+              "op": "posts.get",
+              "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" },
+              "expect": { "ok": false, "error": { "type": "api", "status": 404, "code": "not_found" } }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" },
+              "expect": { "ok": false, "error": { "type": "api", "status": 404, "code": "not_found" } }
+            },
+            { "read": "sent", "expect": { "ok": true, "result": [] } }
+          ]
+        }
+      }
+    }
+  ]
+}

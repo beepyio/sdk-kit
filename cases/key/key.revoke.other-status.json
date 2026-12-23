@@ -1,0 +1,40 @@
+{
+  "id": "key.revoke.other-status",
+  "title": "Only 204 says that the key is revoked: any other 2xx is an API error with its status, and final",
+  "since": "1.0.0",
+  "ops": ["key.revoke"],
+  "steps": [
+    {
+      "title": "a web page with 200",
+      "call": { "op": "key.revoke", "args": {} },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/key/revoke" },
+          "respond": {
+            "status": 200,
+            "headers": { "content-type": "text/html" },
+            "text": "<html><body>Sign in to the network</body></html>"
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "JSON with 200",
+      "call": { "op": "key.revoke", "args": {} },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/key/revoke" },
+          "respond": { "status": 200, "json": { "message": "Service is starting" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "202 without a body",
+      "call": { "op": "key.revoke", "args": {} },
+      "timeline": [{ "request": { "method": "POST", "path": "/v1/key/revoke" }, "respond": { "status": 202 } }],
+      "expect": { "ok": false, "error": { "type": "api", "status": 202, "code": "http_202", "problem": null } }
+    }
+  ]
+}

@@ -1,0 +1,452 @@
+{
+  "id": "asks.create.same-ask",
+  "title": "A new ask that comes back cleaned or answered at once is still the ask that was sent",
+  "since": "1.0.0",
+  "ops": ["asks.create"],
+  "steps": [
+    {
+      "title": "a line break, a tab and spaces at the ends of the title are gone",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "  Ship v2.4.1\n\tto production? ",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "  Ship v2.4.1\n\tto production? ",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1to production?" } }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1to production?" } },
+        "replayed": false
+      }
+    },
+    {
+      "title": "control and bidi characters in the title are gone",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship \u202ev2.4.1\u202c to\u0085 production?\u0007",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship \u202ev2.4.1\u202c to\u0085 production?\u0007",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1 to production?" } }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1 to production?" } },
+        "replayed": false
+      }
+    },
+    {
+      "title": "a title with no ASCII letter",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "部署到生产环境吗？",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "部署到生产环境吗？",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "title": "部署到生产环境吗？" } }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending", "merge": { "title": "部署到生产环境吗？" } },
+        "replayed": false
+      }
+    },
+    {
+      "title": "answered at once, for a test key",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "test_outcome": {
+              "status": "answered",
+              "answers": { "confirm": { "options": ["approve"] } },
+              "after_s": 0
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "test_outcome": {
+                "status": "answered",
+                "answers": { "confirm": { "options": ["approve"] } },
+                "after_s": 0
+              }
+            }
+          },
+          "respond": {
+            "status": 201,
+            "fixture": "ask.answered",
+            "merge": {
+              "dry_run": true,
+              "answer": {
+                "answers": { "confirm": { "options": ["approve"] } },
+                "answered_by": {
+                  "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                  "first_name": "Dana",
+                  "last_name": "Wright"
+                },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "test"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "fixture": "ask.answered",
+          "merge": {
+            "dry_run": true,
+            "answer": {
+              "answers": { "confirm": { "options": ["approve"] } },
+              "answered_by": {
+                "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                "first_name": "Dana",
+                "last_name": "Wright"
+              },
+              "answered_at": "2026-12-03T04:22:40Z",
+              "answered_as": "recipient",
+              "source": "test"
+            }
+          }
+        },
+        "replayed": false
+      }
+    },
+    {
+      "title": "labels and texts are cleaned, and nobody compares them",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "text": " Ship it\n now? ",
+                "options": [{ "key": "approve", "label": "Approve " }, { "key": "deny", "label": " Deny" }]
+              }
+            ],
+            "text": "All checks\u0007 passed."
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "text": " Ship it\n now? ",
+                  "options": [{ "key": "approve", "label": "Approve " }, { "key": "deny", "label": " Deny" }]
+                }
+              ],
+              "text": "All checks\u0007 passed."
+            }
+          },
+          "respond": {
+            "status": 201,
+            "fixture": "ask.pending",
+            "merge": {
+              "text": "All checks passed.",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "text": "Ship it now?",
+                  "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "fixture": "ask.pending",
+          "merge": {
+            "text": "All checks passed.",
+            "questions": [
+              {
+                "key": "confirm",
+                "text": "Ship it now?",
+                "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }]
+              }
+            ]
+          }
+        },
+        "replayed": false
+      }
+    },
+    {
+      "title": "a question for a text was sent without options and has an empty list of them",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              { "key": "reason", "text": "Why?", "allow_text": true }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                { "key": "reason", "text": "Why?", "allow_text": true }
+              ]
+            }
+          },
+          "respond": {
+            "status": 201,
+            "fixture": "ask.pending",
+            "merge": { "questions": [{ "key": "reason", "text": "Why?", "options": [], "allow_text": true }] }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+          "title": "Ship v2.4.1 to production?",
+          "status": "pending"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "title": "the stored answer of an earlier call, expired since",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          },
+          "idempotency_key": "ask:deploy-8841"
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": "ask:deploy-8841" },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "idempotent-replayed": "true" },
+            "fixture": "ask.pending",
+            "merge": { "status": "expired", "retry_after_s": null }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending", "merge": { "status": "expired", "retry_after_s": null } },
+        "replayed": true
+      }
+    },
+    {
+      "title": "every kind of space in the title comes back as a plain one, or not at all",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "\ufeffShip\u00a0v2.4.1\u2009to\u202f\u3000production?\u205f",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "\ufeffShip\u00a0v2.4.1\u2009to\u202f\u3000production?\u205f",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1 to production?" } }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending", "merge": { "title": "Ship v2.4.1 to production?" } },
+        "replayed": false
+      }
+    }
+  ]
+}

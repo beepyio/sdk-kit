@@ -1,0 +1,18 @@
+{
+  "id": "wait.refused",
+  "title": "A 404 ends the wait at once with the error",
+  "since": "1.0.0",
+  "ops": ["asks.wait_for_answer"],
+  "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+      "respond": {
+        "status": 404,
+        "headers": { "x-request-id": "req_w1" },
+        "problem": { "code": "not_found", "title": "There is no such ask.", "status": 404 }
+      }
+    }
+  ],
+  "expect": { "ok": false, "error": { "type": "api", "status": 404, "code": "not_found", "request_id": "req_w1" } }
+}

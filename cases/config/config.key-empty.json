@@ -1,0 +1,29 @@
+{
+  "id": "config.key-empty",
+  "title": "A key that is empty or only white space is refused before any request",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "an empty key",
+      "client": { "api_key": "" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "only spaces",
+      "client": { "api_key": "   " },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "only a line break",
+      "client": { "api_key": "\n" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    }
+  ]
+}

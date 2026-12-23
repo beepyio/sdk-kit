@@ -1,0 +1,81 @@
+{
+  "id": "testing.answer",
+  "title": "The person answers questions with other keys, with an option and with a text",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.create_and_wait", "testing.fake"],
+  "steps": [
+    {
+      "title": "an option for one question, a text for the other",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "answer", "args": { "answers": { "ship": "go", "note": "After lunch" } } },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "ship", "options": [{ "key": "go", "label": "Go" }, { "key": "stop", "label": "Stop" }] },
+                    { "key": "note", "allow_text": true }
+                  ]
+                }
+              },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "end": "answered",
+                  "ask": {
+                    "status": "answered",
+                    "answer": { "answers": { "ship": { "options": ["go"] }, "note": { "text": "After lunch" } } }
+                  }
+                }
+              }
+            },
+            {
+              "op": "approved",
+              "args": { "result": { "result_of": 2 }, "question": "ship", "option": "go" },
+              "expect": { "ok": true, "result": true }
+            },
+            {
+              "op": "approved",
+              "args": { "result": { "result_of": 2 }, "question": "ship", "option": "stop" },
+              "expect": { "ok": true, "result": false }
+            },
+            { "op": "approved", "args": { "result": { "result_of": 2 } }, "expect": { "ok": true, "result": false } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a text where the question has options and takes a text too",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "answer", "args": { "answers": { "when": "Tomorrow" } } },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [{ "key": "when", "options": [{ "key": "now", "label": "Now" }], "allow_text": true }]
+                }
+              },
+              "expect": {
+                "ok": true,
+                "result": { "end": "answered", "ask": { "answer": { "answers": { "when": { "text": "Tomorrow" } } } } }
+              }
+            },
+            {
+              "op": "approved",
+              "args": { "result": { "result_of": 2 }, "question": "when", "option": "now" },
+              "expect": { "ok": true, "result": false }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

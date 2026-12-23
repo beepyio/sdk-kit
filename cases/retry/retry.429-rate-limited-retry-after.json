@@ -1,0 +1,21 @@
+{
+  "id": "retry.429-rate-limited-retry-after",
+  "title": "429 rate_limited with Retry-After 2: one wait of 2 s, the same idempotency key, then the post",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+  "timeline": [
+    { "request": { "method": "POST", "path": "/v1/posts",
+                   "headers": { "idempotency-key": { "capture": "key1" }, "content-type": "application/json" },
+                   "json": { "title": "Deploy finished" } },
+      "respond": { "status": 429, "headers": { "retry-after": "2", "x-request-id": "req_a1" },
+                   "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429, "request_id": "req_a1" } } },
+    { "sleep_s": 2 },
+    { "request": { "method": "POST", "path": "/v1/posts",
+                   "headers": { "idempotency-key": { "same": "key1" } },
+                   "json": { "title": "Deploy finished" } },
+      "respond": { "status": 201, "fixture": "post-write-result.created" } }
+  ],
+  "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false,
+              "retries": [ { "code": "rate_limited", "wait_s": 2, "next_try": 2 } ] }
+}

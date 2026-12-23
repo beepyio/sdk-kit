@@ -1,0 +1,20 @@
+{
+  "id": "config.empty-id",
+  "title": "An empty ID or run key is refused before any request",
+  "since": "1.0.0",
+  "ops": ["posts.resolve", "runs.heartbeat"],
+  "steps": [
+    {
+      "title": "an empty post ID",
+      "call": { "op": "posts.resolve", "args": { "post_id": "" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "an empty run key",
+      "call": { "op": "runs.heartbeat", "args": { "run": "" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    }
+  ]
+}

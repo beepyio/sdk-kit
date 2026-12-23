@@ -1,0 +1,93 @@
+{
+  "id": "testing.no-answer",
+  "title": "Nobody has answered when the wait ends: the ask is still open, and no real time passes",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.create", "asks.create_and_wait", "asks.get", "asks.wait", "asks.wait_for_answer", "testing.fake"],
+  "steps": [
+    {
+      "title": "a wait of 10 minutes",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "no_answer" },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                },
+                "timeout_s": 600
+              },
+              "expect": {
+                "ok": true,
+                "result": { "end": "open", "ask": { "status": "pending", "answer": null, "retry_after_s": 30 } },
+                "replayed": false
+              }
+            },
+            { "op": "approved", "args": { "result": { "result_of": 2 } }, "expect": { "ok": true, "result": false } },
+            {
+              "read": "sent_asks",
+              "expect": {
+                "ok": true,
+                "result": [
+                  {
+                    "title": "Ship v2.4.1?",
+                    "questions": [
+                      { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "each way to read it, and a second wait",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "no_answer" },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": { "ok": true, "result": { "status": "pending", "answer": null, "retry_after_s": 30 } }
+            },
+            {
+              "op": "asks.wait",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": { "ok": true, "result": { "status": "pending", "answer": null, "retry_after_s": 30 } }
+            },
+            {
+              "op": "asks.wait_for_answer",
+              "args": { "ask_id": { "result_of": 2, "field": "id" }, "timeout_s": 3600 },
+              "expect": { "ok": true, "result": { "end": "open", "ask": { "status": "pending" } } }
+            },
+            {
+              "op": "asks.wait_for_answer",
+              "args": { "ask_id": { "result_of": 2, "field": "id" } },
+              "expect": { "ok": true, "result": { "end": "open", "ask": { "status": "pending" } } }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

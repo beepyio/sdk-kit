@@ -1,0 +1,71 @@
+{
+  "id": "testing.no-network",
+  "title": "There is no network: the SDK's own network error, and a call is listed once",
+  "since": "1.0.0",
+  "ops": ["asks.create_and_wait", "posts.create", "testing.fake"],
+  "call": {
+    "op": "testing.fake",
+    "args": {
+      "steps": [
+        { "script": "no_network" },
+        {
+          "op": "posts.create",
+          "args": { "body": { "title": "Deployed" } },
+          "expect": { "ok": false, "error": { "type": "network", "url": "https://beepy.invalid" } }
+        },
+        {
+          "op": "asks.create_and_wait",
+          "args": {
+            "body": {
+              "title": "Ship v2.4.1?",
+              "questions": [
+                { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+              ]
+            }
+          },
+          "expect": { "ok": false, "error": { "type": "network", "url": "https://beepy.invalid" } }
+        },
+        {
+          "read": "sent",
+          "expect": {
+            "ok": true,
+            "result": [
+              {
+                "method": "POST",
+                "path": "/v1/posts",
+                "json": { "title": "Deployed" },
+                "idempotency_key": { "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" }
+              },
+              {
+                "method": "POST",
+                "path": "/v1/asks",
+                "json": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                },
+                "idempotency_key": { "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" }
+              }
+            ]
+          }
+        },
+        { "read": "sent_posts", "expect": { "ok": true, "result": [{ "title": "Deployed" }] } },
+        {
+          "read": "sent_asks",
+          "expect": {
+            "ok": true,
+            "result": [
+              {
+                "title": "Ship v2.4.1?",
+                "questions": [
+                  { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

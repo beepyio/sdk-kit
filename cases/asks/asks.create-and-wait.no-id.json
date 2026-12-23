@@ -1,0 +1,153 @@
+{
+  "id": "asks.create-and-wait.no-id",
+  "title": "A new ask that comes back without an ID is an API error, also when it says it is answered: no wait begins",
+  "since": "1.0.0",
+  "ops": ["asks.create_and_wait"],
+  "steps": [
+    {
+      "title": "still pending",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending", "merge": { "id": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    },
+    {
+      "title": "answered already, with Approve",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": {
+            "status": 200,
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "status": "answered",
+              "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+            }
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "the JSON of a gateway",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 200, "json": { "message": "Service is starting" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    }
+  ]
+}

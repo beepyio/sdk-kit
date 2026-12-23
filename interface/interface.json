@@ -1,0 +1,925 @@
+{
+  "call_on": { "python": "beepy.", "php": "$beepy->", "laravel": "Beepy::", "go": "client.", "rust": "beepy." },
+  "rules": {
+    "laravel": "the facade forwards to the PHP client: every PHP name after Beepy::",
+    "go": "every method of the client returns (T, error) or error",
+    "rust": "every method of the client is async and returns Result<T, beepy::Error>"
+  },
+  "packages": {
+    "ts": { "package": "@beepyio/sdk", "import": "import { createBeepy } from \"@beepyio/sdk\"" },
+    "python": { "package": "beepyio", "import": "from beepyio import Beepy" },
+    "php": { "package": "beepyio/beepy", "import": "use Beepy\\Beepy;" },
+    "laravel": { "package": "beepyio/beepy-laravel", "import": "use Beepy\\Laravel\\Facades\\Beepy;" },
+    "go": { "package": "github.com/beepyio/beepy-go", "import": "import \"github.com/beepyio/beepy-go\"", "name": "beepy" },
+    "rust": { "package": "beepy", "import": "use beepy::Beepy;" }
+  },
+  "client": {
+    "type": { "ts": "Beepy", "python": "Beepy", "php": "Beepy\\Beepy", "go": "*beepy.Client", "rust": "beepy::Beepy" },
+    "make": {
+      "ts": "createBeepy({ apiKey })",
+      "python": "Beepy(api_key)",
+      "php": "new Beepy($apiKey)",
+      "go": "beepy.New(apiKey, opts...) → (*Client, error)",
+      "rust": "Beepy::new(api_key)? or Beepy::builder(api_key)…build()?"
+    },
+    "from_env": {
+      "reads": { "api_key": "BEEPY_API_KEY", "base_url": "BEEPY_API_URL" },
+      "note": "the only place where an SDK reads the environment; the constructor never does",
+      "ts": null,
+      "python": "Beepy.from_env()",
+      "php": "Beepy::fromEnv()",
+      "go": "beepy.NewFromEnv(opts...)",
+      "rust": "Beepy::from_env()?"
+    },
+    "async": {
+      "note": "the client for async code: the same options, methods, arguments, results and errors, with await in front of a call; approved and Webhook have no async form. Python only: Go and Rust need none, PHP has none",
+      "python": {
+        "type": "AsyncBeepy",
+        "import": "from beepyio import AsyncBeepy",
+        "make": "AsyncBeepy(api_key)",
+        "from_env": "AsyncBeepy.from_env()",
+        "block": "async with AsyncBeepy(…) as beepy:"
+      }
+    },
+    "resources": [
+      { "name": "key", "ts": "key", "python": "key", "php": "key()", "go": "Key", "go_type": "KeyService", "rust": "key()", "rust_type": "beepy::resources::Key" },
+      { "name": "posts", "ts": "posts", "python": "posts", "php": "posts()", "go": "Posts", "go_type": "PostsService", "rust": "posts()", "rust_type": "beepy::resources::Posts" },
+      { "name": "asks", "ts": "asks", "python": "asks", "php": "asks()", "go": "Asks", "go_type": "AsksService", "rust": "asks()", "rust_type": "beepy::resources::Asks" },
+      { "name": "runs", "ts": "runs", "python": "runs", "php": "runs()", "go": "Runs", "go_type": "RunsService", "rust": "runs()", "rust_type": "beepy::resources::Runs" },
+      { "name": "channels", "ts": "channels", "python": "channels", "php": "channels()", "go": "Channels", "go_type": "ChannelsService", "rust": "channels()", "rust_type": "beepy::resources::Channels" }
+    ],
+    "options": [
+      {
+        "name": "api_key",
+        "meaning": "the API key",
+        "required": true,
+        "ts": "apiKey",
+        "python": "api_key (first argument)",
+        "php": "$apiKey (first argument)",
+        "go": "first argument",
+        "rust": "first argument"
+      },
+      {
+        "name": "base_url",
+        "meaning": "the API address",
+        "default": "https://api.beepy.io",
+        "ts": "baseUrl",
+        "python": "base_url=",
+        "php": "baseUrl:",
+        "go": "WithBaseURL(string)",
+        "rust": ".base_url(&str)"
+      },
+      {
+        "name": "timeout",
+        "meaning": "time limit of one call; the wait call has its own of 35 s",
+        "default_s": 15,
+        "ts": "timeoutMs (milliseconds)",
+        "python": "timeout= (seconds, float)",
+        "php": "timeout: (seconds, float)",
+        "go": "WithTimeout(time.Duration)",
+        "rust": ".timeout(Duration)"
+      },
+      {
+        "name": "max_tries",
+        "meaning": "tries of one call in all",
+        "default": 3,
+        "ts": "maxTries",
+        "python": "max_tries=",
+        "php": "maxTries:",
+        "go": "WithMaxTries(int)",
+        "rust": ".max_tries(u32)"
+      },
+      {
+        "name": "user_agent",
+        "meaning": "a product token in front of the SDK's own",
+        "default": null,
+        "ts": "userAgent",
+        "python": "user_agent=",
+        "php": "userAgent:",
+        "go": "WithUserAgent(string)",
+        "rust": ".user_agent(&str)"
+      },
+      {
+        "name": "on_retry",
+        "meaning": "hears each retry before its wait: the error, the wait, the number of the next try",
+        "default": null,
+        "ts": "onRetry(error, waitS, nextTry)",
+        "python": "on_retry= called with (error, wait_s, next_try)",
+        "php": "onRetry: called with ($error, $waitS, $nextTry)",
+        "go": "WithOnRetry(func(err error, wait time.Duration, nextTry int))",
+        "rust": ".on_retry(Fn(&Error, Duration, u32))"
+      },
+      {
+        "name": "http_client",
+        "meaning": "an HTTP client of the caller",
+        "default": "the platform's",
+        "ts": "fetch",
+        "python": null,
+        "php": null,
+        "go": "WithHTTPClient(*http.Client)",
+        "rust": null
+      }
+    ]
+  },
+  "errors": {
+    "base": { "ts": "Error", "python": "BeepyError", "php": "Beepy\\Exception\\BeepyException (interface)", "go": "error", "rust": "beepy::Error (#[non_exhaustive])" },
+    "types": [
+      {
+        "type": "api",
+        "meaning": "the API answered with an error; the message is the code",
+        "ts": "BeepyApiError",
+        "python": "BeepyApiError",
+        "php": "Beepy\\Exception\\ApiException",
+        "go": "*beepy.APIError",
+        "rust": "Error::Api(ApiError)",
+        "fields": [
+          { "name": "status", "type": "integer", "optional": false, "go": "Status", "note": "the HTTP status" },
+          {
+            "name": "code",
+            "type": "string",
+            "optional": false,
+            "php": "errorCode",
+            "go": "Code",
+            "note": "the problem's code, or http_<status> when the answer had no problem; in PHP getCode() gives the HTTP status"
+          },
+          { "name": "problem", "type": "Problem", "optional": true, "go": "Problem" },
+          { "name": "request_id", "type": "string", "optional": true, "ts": "requestId", "go": "RequestID" },
+          { "name": "retry_after_s", "type": "integer", "optional": true, "ts": "retryAfterS", "go": "RetryAfterS" }
+        ]
+      },
+      {
+        "type": "network",
+        "meaning": "no HTTP answer",
+        "ts": "BeepyNetworkError",
+        "python": "BeepyNetworkError",
+        "php": "Beepy\\Exception\\NetworkException",
+        "go": "*beepy.NetworkError",
+        "rust": "Error::Network(NetworkError)",
+        "fields": [
+          { "name": "url", "type": "string", "optional": false, "go": "URL", "note": "scheme and host of the API address only" },
+          {
+            "name": "reason",
+            "type": "string",
+            "optional": false,
+            "go": "Reason",
+            "values": ["timeout", "redirect"],
+            "note": "else the platform's short code or message; never a header value"
+          }
+        ]
+      },
+      {
+        "type": "config",
+        "meaning": "a bad option or argument, before any request; the message names the option and never quotes a key",
+        "ts": "TypeError",
+        "python": "BeepyConfigError (also a ValueError)",
+        "php": "Beepy\\Exception\\ConfigException (an \\InvalidArgumentException)",
+        "go": "*beepy.ConfigError",
+        "rust": "Error::Config(ConfigError)",
+        "fields": []
+      },
+      {
+        "type": "webhook",
+        "meaning": "the webhook check failed",
+        "ts": null,
+        "python": "BeepyWebhookError",
+        "php": "Beepy\\Exception\\WebhookException",
+        "go": "*beepy.WebhookError",
+        "rust": "Error::Webhook(WebhookError)",
+        "fields": [
+          {
+            "name": "reason",
+            "type": "string",
+            "optional": false,
+            "go": "Reason",
+            "values": ["missing_header", "bad_timestamp", "timestamp_out_of_tolerance", "no_matching_signature", "bad_secret", "bad_payload"]
+          }
+        ]
+      }
+    ]
+  },
+  "laravel": {
+    "kit_driver": false,
+    "note": "a package on top of the PHP SDK; the kit has no driver for it, only its names",
+    "config": {
+      "file": "config/beepy.php",
+      "publish_tag": "beepy-config",
+      "keys": [
+        { "name": "api_key", "env": "BEEPY_API_KEY" },
+        { "name": "base_url", "env": "BEEPY_API_URL" },
+        { "name": "timeout" },
+        { "name": "max_tries" },
+        { "name": "channel_id", "env": "BEEPY_CHANNEL" },
+        { "name": "webhook_secret", "env": "BEEPY_WEBHOOK_SECRET" },
+        { "name": "webhook_tolerance", "default": 300 }
+      ]
+    },
+    "classes": [
+      { "name": "Beepy\\Laravel\\BeepyServiceProvider", "what": "found by package discovery; binds one Beepy\\Beepy and one Beepy\\Webhook from the config; a missing key fails on first use, not at boot" },
+      { "name": "Beepy\\Laravel\\Facades\\Beepy", "alias": "Beepy", "methods": ["posts", "asks", "runs", "channels", "key", "request"] },
+      { "name": "Beepy\\Laravel\\BeepyChannel", "driver": "beepy", "what": "a notification names it in via() and defines toBeepy($notifiable), which returns a BeepyMessage or an array" },
+      {
+        "name": "Beepy\\Laravel\\BeepyMessage",
+        "make": "BeepyMessage::create($title)",
+        "methods": ["text", "channel", "priority", "url", "links", "event", "tags", "tone", "collapseKey", "expiresIn", "body", "bodyType", "language", "idempotencyKey", "toArray"]
+      },
+      { "name": "Beepy\\Laravel\\Http\\Middleware\\VerifyWebhook", "alias": "beepy.webhook", "what": "400 without detail when the check fails; the event is $request->attributes->get('beepy_event')" }
+    ],
+    "testing": {
+      "note": "static methods of the facade. fake() puts the PHP SDK's FakeBeepy in the place of the client and returns it. The other three pass when what stands beside the form is true, and fail the test when fake() was not called",
+      "methods": [
+        { "name": "fake", "forms": { "Beepy::fake()": "returns the Beepy\\Testing\\FakeBeepy; a second one starts empty" } },
+        {
+          "name": "assertPostSent",
+          "forms": {
+            "Beepy::assertPostSent()": "a post was sent",
+            "Beepy::assertPostSent(fn (array $post) => …)": "the function returns true for an entry of sentPosts()",
+            "Beepy::assertPostSent(2)": "exactly 2 posts were sent; 0 = none"
+          }
+        },
+        {
+          "name": "assertAskSent",
+          "forms": {
+            "Beepy::assertAskSent()": "an ask was sent",
+            "Beepy::assertAskSent(fn (array $ask) => …)": "the function returns true for an entry of sentAsks()",
+            "Beepy::assertAskSent(2)": "exactly 2 asks were sent; 0 = none"
+          }
+        },
+        { "name": "assertNothingSent", "forms": { "Beepy::assertNothingSent()": "sent() is empty: no post, no ask, no run, no change" } }
+      ]
+    },
+    "post_goes_to": ["BeepyMessage::channel()", "$notifiable->routeNotificationFor('beepy')", "config('beepy.channel_id')", "nothing sent: the key's default channel"],
+    "idempotency_key": "the message's own, else the id of the notification",
+    "user_agent": "beepy-laravel/<version> beepy-sdk-php/<version> php/<major.minor>"
+  },
+  "options": {
+    "idempotency_key": { "python": "idempotency_key=", "php": "idempotencyKey:", "go": "WithIdempotencyKey(string)", "rust": ".idempotency_key(…) on the request struct" },
+    "timeout": {
+      "meaning": "time limit of the whole wait",
+      "default_s": 600,
+      "python": "timeout=",
+      "php": "timeout:",
+      "go": "WithWaitTimeout(time.Duration)",
+      "rust": "WaitOptions::new().timeout(Duration)"
+    }
+  },
+  "option_types": {
+    "note": "the types an option or a builder has where a language names them; Python and PHP take arguments and have none",
+    "go": { "client": "ClientOption", "call": "CallOption", "webhook": "WebhookOption" },
+    "rust": { "client_builder": "beepy::BeepyBuilder" }
+  },
+  "testing": {
+    "note": "the test helper: the SDK's own client with a network and a clock that are not real. It has an import of its own and is no option of the client. The TypeScript SDK gets it with 0.2.0",
+    "module": {
+      "ts": "@beepyio/sdk/testing",
+      "python": "beepyio.testing",
+      "php": "Beepy\\Testing",
+      "go": "github.com/beepyio/beepy-go/beepytest",
+      "rust": "beepy::testing (feature testing)"
+    },
+    "fake": {
+      "type": { "ts": "FakeBeepy", "python": "FakeBeepy", "php": "FakeBeepy", "go": "*beepytest.Fake", "rust": "FakeBeepy" },
+      "make": { "ts": "createFakeBeepy()", "python": "FakeBeepy()", "php": "new FakeBeepy()", "go": "beepytest.New(t)", "rust": "FakeBeepy::new()" },
+      "client": { "ts": "client", "python": "client", "php": "client", "go": "Client", "rust": "client()" },
+      "async_client": { "python": "async_client" }
+    },
+    "script": [
+      { "name": "approve", "kind": "ask", "arguments": [], "ts": "approve()", "python": "approve()", "php": "approve()", "go": "Approve()", "rust": "approve()" },
+      { "name": "deny", "kind": "ask", "arguments": [], "ts": "deny()", "python": "deny()", "php": "deny()", "go": "Deny()", "rust": "deny()" },
+      { "name": "answer", "kind": "ask", "arguments": [{ "name": "answers", "type": "map<string>" }], "ts": "answer()", "python": "answer()", "php": "answer()", "go": "Answer()", "rust": "answer()" },
+      { "name": "expire", "kind": "ask", "arguments": [], "ts": "expire()", "python": "expire()", "php": "expire()", "go": "Expire()", "rust": "expire()" },
+      { "name": "no_answer", "kind": "ask", "arguments": [], "ts": "noAnswer()", "python": "no_answer()", "php": "noAnswer()", "go": "NoAnswer()", "rust": "no_answer()" },
+      { "name": "fail", "kind": "failure", "arguments": [{ "name": "status", "type": "integer" }, { "name": "code", "type": "string" }], "ts": "fail()", "python": "fail()", "php": "fail()", "go": "Fail()", "rust": "fail()" },
+      { "name": "no_network", "kind": "failure", "arguments": [], "ts": "noNetwork()", "python": "no_network()", "php": "noNetwork()", "go": "NoNetwork()", "rust": "no_network()" }
+    ],
+    "reads": [
+      { "name": "sent", "type": "SentRequest[]", "ts": "sent", "python": "sent", "php": "sent()", "go": "Sent()", "rust": "sent()" },
+      { "name": "sent_posts", "type": "PostCreate[]", "ts": "sentPosts", "python": "sent_posts", "php": "sentPosts()", "go": "SentPosts()", "rust": "sent_posts()" },
+      { "name": "sent_asks", "type": "AskCreate[]", "ts": "sentAsks", "python": "sent_asks", "php": "sentAsks()", "go": "SentAsks()", "rust": "sent_asks()" }
+    ],
+    "signed_event": {
+      "arguments": [
+        { "name": "secret", "type": "string" },
+        { "name": "type", "type": "string" },
+        { "name": "data", "type": "map<any>" }
+      ],
+      "ts": "signedEvent(secret, type, data)",
+      "python": "signed_event(secret, type, data)",
+      "php": "new SignedEvent($secret, $type, $data)",
+      "go": "SignedEvent(t, secret, type, data) → (payload, headers)",
+      "rust": "signed_event(secret, type, data)?"
+    },
+    "types": [
+      {
+        "name": "SentRequest",
+        "what": "one request that is not a GET, listed once however many tries it took",
+        "fields": [
+          { "name": "method", "type": "string", "optional": false, "go": "Method" },
+          { "name": "path", "type": "string", "optional": false, "go": "Path", "note": "as it was sent, percent-encoded" },
+          { "name": "json", "type": "any", "optional": true, "go": "JSON", "note": "the body" },
+          { "name": "idempotency_key", "type": "string", "optional": true, "ts": "idempotencyKey", "go": "IdempotencyKey" }
+        ]
+      },
+      {
+        "name": "SignedEvent",
+        "languages": ["ts", "python", "php", "rust"],
+        "what": "exactly what Webhook.verify takes; Go returns the two values",
+        "fields": [
+          { "name": "payload", "type": "raw body", "optional": false },
+          { "name": "headers", "type": "map<string>", "optional": false }
+        ]
+      }
+    ],
+    "mistake": {
+      "meaning": "a line of the test is wrong or missing. It is none of the SDK's errors, and every later use of the fake raises it again",
+      "ts": "Error",
+      "python": "AssertionError",
+      "php": "\\AssertionError",
+      "go": "t.Error; the call returns a *beepy.NetworkError",
+      "rust": "panic"
+    }
+  },
+  "ops": [
+    {
+      "op": "key.get",
+      "operations": [
+        { "operationId": "getKey", "method": "GET", "path": "/v1/key" }
+      ],
+      "arguments": [],
+      "options": [],
+      "returns": { "type": "KeyInfo" },
+      "names": {
+        "ts": { "access": ["key", "get"], "signature": "key.get()" },
+        "python": { "access": ["key", "get"], "signature": "key.get()" },
+        "php": { "access": ["key", "get"], "signature": "key()->get()" },
+        "go": { "access": ["Key", "Get"], "signature": "Key.Get(ctx)" },
+        "rust": { "access": ["key", "get"], "signature": "key().get()" }
+      }
+    },
+    {
+      "op": "key.revoke",
+      "operations": [
+        { "operationId": "revokeKey", "method": "POST", "path": "/v1/key/revoke" }
+      ],
+      "arguments": [],
+      "options": [],
+      "returns": { "type": null },
+      "names": {
+        "ts": { "access": ["key", "revoke"], "signature": "key.revoke()" },
+        "python": { "access": ["key", "revoke"], "signature": "key.revoke()" },
+        "php": { "access": ["key", "revoke"], "signature": "key()->revoke()" },
+        "go": { "access": ["Key", "Revoke"], "signature": "Key.Revoke(ctx)" },
+        "rust": { "access": ["key", "revoke"], "signature": "key().revoke()" }
+      }
+    },
+    {
+      "op": "posts.create",
+      "operations": [
+        { "operationId": "createPost", "method": "POST", "path": "/v1/posts" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "PostCreate",
+          "required": ["title"],
+          "optional": ["channel_id", "text", "priority", "url", "links", "event", "tags", "tone", "collapse_key", "expires_in", "body", "body_type", "language"]
+        }
+      ],
+      "options": ["idempotency_key"],
+      "not_offered": [
+        { "name": "connection_id", "in": "body", "reason": "belongs to Beepy Connect" },
+        { "name": "text/plain", "in": "body form", "reason": "the JSON form carries every field; the plain-text form and its query fields are for shell scripts" }
+      ],
+      "returns": { "type": "PostWriteResult" },
+      "names": {
+        "ts": { "access": ["posts", "create"], "signature": "posts.create(post, o)" },
+        "python": { "access": ["posts", "create"], "signature": "posts.create(…)" },
+        "php": { "access": ["posts", "create"], "signature": "posts()->create($post)" },
+        "go": { "access": ["Posts", "Create"], "signature": "Posts.Create(ctx, post, opts...)" },
+        "rust": { "access": ["posts", "create"], "signature": "posts().create(post)" }
+      }
+    },
+    {
+      "op": "posts.get",
+      "operations": [
+        { "operationId": "getPost", "method": "GET", "path": "/v1/posts/{post_id}" }
+      ],
+      "arguments": [
+        { "name": "post_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Post" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["posts", "get"], "signature": "posts.get(post_id)" },
+        "php": { "access": ["posts", "get"], "signature": "posts()->get($postId)" },
+        "go": { "access": ["Posts", "Get"], "signature": "Posts.Get(ctx, postID)" },
+        "rust": { "access": ["posts", "get"], "signature": "posts().get(post_id)" }
+      }
+    },
+    {
+      "op": "posts.list",
+      "operations": [
+        { "operationId": "listPosts", "method": "GET", "path": "/v1/posts" }
+      ],
+      "arguments": [
+        {
+          "name": "query",
+          "in": "query",
+          "type": "PostListParams",
+          "required": [],
+          "optional": ["channel_id", "status", "sender", "collapse_key", "tag", "tone", "limit", "cursor"]
+        }
+      ],
+      "options": [],
+      "note": "tag is a list, sent as repeated tag=; the SDK does not walk all pages by itself",
+      "returns": { "type": "Page", "of": "Post" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["posts", "list"], "signature": "posts.list(…)" },
+        "php": { "access": ["posts", "list"], "signature": "posts()->list($filters)" },
+        "go": { "access": ["Posts", "List"], "signature": "Posts.List(ctx, params)" },
+        "rust": { "access": ["posts", "list"], "signature": "posts().list(params)" }
+      }
+    },
+    {
+      "op": "posts.resolve",
+      "operations": [
+        { "operationId": "resolvePost", "method": "POST", "path": "/v1/posts/{post_id}/resolve" }
+      ],
+      "arguments": [
+        { "name": "post_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Post" },
+      "names": {
+        "ts": { "access": ["posts", "resolve"], "signature": "posts.resolve(id)" },
+        "python": { "access": ["posts", "resolve"], "signature": "posts.resolve(post_id)" },
+        "php": { "access": ["posts", "resolve"], "signature": "posts()->resolve($postId)" },
+        "go": { "access": ["Posts", "Resolve"], "signature": "Posts.Resolve(ctx, postID)" },
+        "rust": { "access": ["posts", "resolve"], "signature": "posts().resolve(post_id)" }
+      }
+    },
+    {
+      "op": "posts.retract",
+      "operations": [
+        { "operationId": "retractPost", "method": "DELETE", "path": "/v1/posts/{post_id}" }
+      ],
+      "arguments": [
+        { "name": "post_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": null },
+      "names": {
+        "ts": null,
+        "python": { "access": ["posts", "retract"], "signature": "posts.retract(post_id)" },
+        "php": { "access": ["posts", "retract"], "signature": "posts()->retract($postId)" },
+        "go": { "access": ["Posts", "Retract"], "signature": "Posts.Retract(ctx, postID)" },
+        "rust": { "access": ["posts", "retract"], "signature": "posts().retract(post_id)" }
+      }
+    },
+    {
+      "op": "asks.create",
+      "operations": [
+        { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "AskCreate",
+          "required": ["title", "questions"],
+          "optional": [
+            "channel_id",
+            "text",
+            "priority",
+            "kind",
+            "expires_in",
+            "ref",
+            "metadata",
+            "callback_endpoint_id",
+            "test_outcome",
+            "url",
+            "event",
+            "tags",
+            "tone",
+            "body",
+            "body_type",
+            "language"
+          ]
+        }
+      ],
+      "options": ["idempotency_key"],
+      "not_offered": [
+        { "name": "connection_id", "in": "body", "reason": "belongs to Beepy Connect" },
+        { "name": "wait", "in": "query", "reason": "the wait call does it" }
+      ],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": { "access": ["asks", "create"], "signature": "asks.create(ask, o)" },
+        "python": { "access": ["asks", "create"], "signature": "asks.create(…)" },
+        "php": { "access": ["asks", "create"], "signature": "asks()->create($ask)" },
+        "go": { "access": ["Asks", "Create"], "signature": "Asks.Create(ctx, ask, opts...)" },
+        "rust": { "access": ["asks", "create"], "signature": "asks().create(ask)" }
+      }
+    },
+    {
+      "op": "asks.get",
+      "operations": [
+        { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": { "access": ["asks", "get"], "signature": "asks.get(id)" },
+        "python": { "access": ["asks", "get"], "signature": "asks.get(ask_id)" },
+        "php": { "access": ["asks", "get"], "signature": "asks()->get($askId)" },
+        "go": { "access": ["Asks", "Get"], "signature": "Asks.Get(ctx, askID)" },
+        "rust": { "access": ["asks", "get"], "signature": "asks().get(ask_id)" }
+      }
+    },
+    {
+      "op": "asks.list",
+      "operations": [
+        { "operationId": "listAsks", "method": "GET", "path": "/v1/asks" }
+      ],
+      "arguments": [
+        { "name": "query", "in": "query", "type": "AskListParams", "required": [], "optional": ["ref", "status", "channel_id", "limit", "cursor"] }
+      ],
+      "options": [],
+      "returns": { "type": "Page", "of": "Ask" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["asks", "list"], "signature": "asks.list(…)" },
+        "php": { "access": ["asks", "list"], "signature": "asks()->list($filters)" },
+        "go": { "access": ["Asks", "List"], "signature": "Asks.List(ctx, params)" },
+        "rust": { "access": ["asks", "list"], "signature": "asks().list(params)" }
+      }
+    },
+    {
+      "op": "asks.cancel",
+      "operations": [
+        { "operationId": "cancelAsk", "method": "DELETE", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["asks", "cancel"], "signature": "asks.cancel(ask_id)" },
+        "php": { "access": ["asks", "cancel"], "signature": "asks()->cancel($askId)" },
+        "go": { "access": ["Asks", "Cancel"], "signature": "Asks.Cancel(ctx, askID)" },
+        "rust": { "access": ["asks", "cancel"], "signature": "asks().cancel(ask_id)" }
+      }
+    },
+    {
+      "op": "asks.wait",
+      "operations": [
+        { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Ask" },
+      "names": {
+        "ts": { "access": ["asks", "wait"], "signature": "asks.wait(id)" },
+        "python": { "access": ["asks", "wait"], "signature": "asks.wait(ask_id)" },
+        "php": { "access": ["asks", "wait"], "signature": "asks()->wait($askId)" },
+        "go": { "access": ["Asks", "Wait"], "signature": "Asks.Wait(ctx, askID)" },
+        "rust": { "access": ["asks", "wait"], "signature": "asks().wait(ask_id)" }
+      }
+    },
+    {
+      "op": "asks.wait_for_answer",
+      "operations": [
+        { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" },
+        { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        { "name": "ask_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": ["timeout"],
+      "not_offered": [
+        { "name": "progress callback", "in": "option", "reason": "not needed outside a command line; can be added without a break" }
+      ],
+      "note": "Python and PHP take an Ask or an ID; Go and Rust take the ID",
+      "returns": { "type": "WaitResult" },
+      "names": {
+        "ts": { "access": ["asks", "waitForAnswer"], "signature": "asks.waitForAnswer(askOrId, o)" },
+        "python": { "access": ["asks", "wait_for_answer"], "signature": "asks.wait_for_answer(ask, timeout=600.0)" },
+        "php": { "access": ["asks", "waitForAnswer"], "signature": "asks()->waitForAnswer($ask, timeout: 600.0)" },
+        "go": { "access": ["Asks", "WaitForAnswer"], "signature": "Asks.WaitForAnswer(ctx, askID, opts...)" },
+        "rust": { "access": ["asks", "wait_for_answer"], "signature": "asks().wait_for_answer(ask_id, WaitOptions)" }
+      }
+    },
+    {
+      "op": "asks.create_and_wait",
+      "operations": [
+        { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" },
+        { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" },
+        { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "AskCreate",
+          "required": ["title", "questions"],
+          "optional": [
+            "channel_id",
+            "text",
+            "priority",
+            "kind",
+            "expires_in",
+            "ref",
+            "metadata",
+            "callback_endpoint_id",
+            "test_outcome",
+            "url",
+            "event",
+            "tags",
+            "tone",
+            "body",
+            "body_type",
+            "language"
+          ]
+        }
+      ],
+      "options": ["idempotency_key", "timeout"],
+      "not_offered": [
+        { "name": "connection_id", "in": "body", "reason": "belongs to Beepy Connect" },
+        { "name": "wait", "in": "query", "reason": "the wait call does it" }
+      ],
+      "returns": { "type": "WaitResult" },
+      "names": {
+        "ts": { "access": ["asks", "createAndWait"], "signature": "asks.createAndWait(ask, o)" },
+        "python": { "access": ["asks", "create_and_wait"], "signature": "asks.create_and_wait(…, timeout=600.0)" },
+        "php": { "access": ["asks", "createAndWait"], "signature": "asks()->createAndWait($ask, timeout: 600.0)" },
+        "go": { "access": ["Asks", "CreateAndWait"], "signature": "Asks.CreateAndWait(ctx, ask, opts...)" },
+        "rust": { "access": ["asks", "create_and_wait"], "signature": "asks().create_and_wait(ask, WaitOptions)" }
+      }
+    },
+    {
+      "op": "runs.start",
+      "operations": [
+        { "operationId": "startRun", "method": "POST", "path": "/v1/runs" }
+      ],
+      "arguments": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "RunStart",
+          "required": ["run_key", "title"],
+          "optional": ["channel_id", "text", "url", "priority", "step_count", "step_label"]
+        }
+      ],
+      "options": ["idempotency_key"],
+      "returns": { "type": "Run" },
+      "names": {
+        "ts": { "access": ["runs", "start"], "signature": "runs.start(run, o)" },
+        "python": { "access": ["runs", "start"], "signature": "runs.start(…)" },
+        "php": { "access": ["runs", "start"], "signature": "runs()->start($run)" },
+        "go": { "access": ["Runs", "Start"], "signature": "Runs.Start(ctx, run, opts...)" },
+        "rust": { "access": ["runs", "start"], "signature": "runs().start(run)" }
+      }
+    },
+    {
+      "op": "runs.get",
+      "operations": [
+        { "operationId": "getRun", "method": "GET", "path": "/v1/runs/{run}" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run",
+      "returns": { "type": "Run" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["runs", "get"], "signature": "runs.get(run)" },
+        "php": { "access": ["runs", "get"], "signature": "runs()->get($run)" },
+        "go": { "access": ["Runs", "Get"], "signature": "Runs.Get(ctx, run)" },
+        "rust": { "access": ["runs", "get"], "signature": "runs().get(run)" }
+      }
+    },
+    {
+      "op": "runs.update",
+      "operations": [
+        { "operationId": "updateRun", "method": "PATCH", "path": "/v1/runs/{run}" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true },
+        { "name": "body", "in": "body", "type": "RunUpdate", "required": [], "optional": ["step_index", "step_count", "step_label", "text", "progress"] }
+      ],
+      "options": [],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run",
+      "returns": { "type": null },
+      "names": {
+        "ts": null,
+        "python": { "access": ["runs", "update"], "signature": "runs.update(run, …)" },
+        "php": { "access": ["runs", "update"], "signature": "runs()->update($run, $update)" },
+        "go": { "access": ["Runs", "Update"], "signature": "Runs.Update(ctx, run, update)" },
+        "rust": { "access": ["runs", "update"], "signature": "runs().update(run, update)" }
+      }
+    },
+    {
+      "op": "runs.heartbeat",
+      "operations": [
+        { "operationId": "updateRun", "method": "PATCH", "path": "/v1/runs/{run}" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run; the body is always {}",
+      "returns": { "type": null },
+      "names": {
+        "ts": { "access": ["runs", "heartbeat"], "signature": "runs.heartbeat(id)" },
+        "python": { "access": ["runs", "heartbeat"], "signature": "runs.heartbeat(run)" },
+        "php": { "access": ["runs", "heartbeat"], "signature": "runs()->heartbeat($run)" },
+        "go": { "access": ["Runs", "Heartbeat"], "signature": "Runs.Heartbeat(ctx, run)" },
+        "rust": { "access": ["runs", "heartbeat"], "signature": "runs().heartbeat(run)" }
+      }
+    },
+    {
+      "op": "runs.end",
+      "operations": [
+        { "operationId": "endRun", "method": "POST", "path": "/v1/runs/{run}/end" }
+      ],
+      "arguments": [
+        { "name": "run", "in": "path", "type": "string", "required": true },
+        { "name": "body", "in": "body", "type": "RunEnd", "required": ["result"], "optional": ["text", "url", "body", "body_type", "language"] }
+      ],
+      "options": ["idempotency_key"],
+      "not_offered": [
+        { "name": "channel_id", "in": "query", "reason": "a key that reaches several channels uses the ID that runs.start returned" }
+      ],
+      "note": "run is the ID or the run_key of the run",
+      "returns": { "type": "Run" },
+      "names": {
+        "ts": { "access": ["runs", "end"], "signature": "runs.end(id, end, o)" },
+        "python": { "access": ["runs", "end"], "signature": "runs.end(run, …)" },
+        "php": { "access": ["runs", "end"], "signature": "runs()->end($run, $end)" },
+        "go": { "access": ["Runs", "End"], "signature": "Runs.End(ctx, run, end, opts...)" },
+        "rust": { "access": ["runs", "end"], "signature": "runs().end(run, end)" }
+      }
+    },
+    {
+      "op": "channels.list",
+      "operations": [
+        { "operationId": "listChannels", "method": "GET", "path": "/v1/channels" }
+      ],
+      "arguments": [
+        { "name": "query", "in": "query", "type": "ChannelListParams", "required": [], "optional": ["type", "limit", "cursor"] }
+      ],
+      "options": [],
+      "note": "nothing is sent that the caller did not give",
+      "returns": { "type": "Page", "of": "Channel" },
+      "names": {
+        "ts": { "access": ["channels", "list"], "signature": "channels.list(cursor)" },
+        "python": { "access": ["channels", "list"], "signature": "channels.list(…)" },
+        "php": { "access": ["channels", "list"], "signature": "channels()->list($filters)" },
+        "go": { "access": ["Channels", "List"], "signature": "Channels.List(ctx, params)" },
+        "rust": { "access": ["channels", "list"], "signature": "channels().list(params)" }
+      }
+    },
+    {
+      "op": "channels.get",
+      "operations": [
+        { "operationId": "getChannel", "method": "GET", "path": "/v1/channels/{channel_id}" }
+      ],
+      "arguments": [
+        { "name": "channel_id", "in": "path", "type": "string", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "Channel" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["channels", "get"], "signature": "channels.get(channel_id)" },
+        "php": { "access": ["channels", "get"], "signature": "channels()->get($channelId)" },
+        "go": { "access": ["Channels", "Get"], "signature": "Channels.Get(ctx, channelID)" },
+        "rust": { "access": ["channels", "get"], "signature": "channels().get(channel_id)" }
+      }
+    },
+    {
+      "op": "request",
+      "operations": "any",
+      "arguments": [
+        { "name": "method", "in": "call", "type": "string", "required": true },
+        { "name": "path", "in": "call", "type": "string", "required": true },
+        { "name": "query", "in": "call", "type": "map<any>", "required": false, "types": { "python": "dict", "php": "array" } },
+        { "name": "json", "in": "call", "type": "any", "required": false, "types": { "python": "Any", "php": "mixed" } },
+        { "name": "idempotency_key", "in": "call", "type": "string", "required": false }
+      ],
+      "options": [],
+      "note": "path is written from /v1/; a 2xx with an empty body gives json none, a 2xx that is not JSON is the api error http_<status>; the types of Go and Rust are at RawRequest and RawResponse in models.json",
+      "returns": { "type": "RawResponse" },
+      "names": {
+        "ts": { "access": ["client"], "signature": "client.GET(…) …" },
+        "python": { "access": ["request"], "signature": "request(method, path, query=None, json=None, idempotency_key=None)" },
+        "php": { "access": ["request"], "signature": "request($method, $path, query: [], json: null, idempotencyKey: null)" },
+        "go": { "access": ["Request"], "signature": "Request(ctx, method, path, *RawRequest)" },
+        "rust": { "access": ["request"], "signature": "request(method, path, RawRequest)" }
+      }
+    },
+    {
+      "op": "approved",
+      "operations": [],
+      "on": ["Ask", "WaitResult"],
+      "arguments": [
+        { "name": "question", "in": "call", "type": "string", "required": false, "default": "confirm" },
+        { "name": "option", "in": "call", "type": "string", "required": false, "default": "approve" }
+      ],
+      "options": [],
+      "returns": { "type": "boolean" },
+      "names": {
+        "ts": { "access": ["approved"], "signature": "approved(x, o)" },
+        "python": { "access": ["approved"], "signature": "ask.approved() · result.approved()", "with_arguments": "approved(question=\"ship\", option=\"go\")" },
+        "php": { "access": ["approved"], "signature": "$ask->approved() · $result->approved()", "with_arguments": "approved(question: 'ship', option: 'go')" },
+        "go": { "access": ["Approved"], "signature": "ask.Approved() · result.Approved()", "with_arguments": "ApprovedWith(\"ship\", \"go\")" },
+        "rust": { "access": ["approved"], "signature": "ask.approved() · result.approved()", "with_arguments": "approved_with(\"ship\", \"go\")" }
+      }
+    },
+    {
+      "op": "webhook.verify",
+      "operations": [],
+      "on": ["Webhook"],
+      "constructor": [
+        { "name": "secret", "in": "call", "type": "string", "required": true },
+        {
+          "name": "tolerance",
+          "in": "call",
+          "type": "seconds",
+          "required": false,
+          "default": 300,
+          "names": { "python": "Webhook(secret, tolerance=300)", "php": "new Webhook($secret, tolerance: 300)", "go": "NewWebhook(secret, WithTolerance(time.Duration))", "rust": "Webhook::new(secret)?.tolerance(Duration)" }
+        }
+      ],
+      "arguments": [
+        { "name": "payload", "in": "call", "type": "raw body", "required": true },
+        { "name": "headers", "in": "call", "type": "map<string>", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "WebhookEvent" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["verify"], "signature": "Webhook(secret).verify(payload, headers)" },
+        "php": { "access": ["verify"], "signature": "(new Webhook($secret))->verify($payload, $headers)" },
+        "go": { "access": ["Verify"], "signature": "beepy.NewWebhook(secret) then wh.Verify(payload, headers)" },
+        "rust": { "access": ["verify"], "signature": "Webhook::new(secret)?.verify(payload, &WebhookHeaders)" }
+      }
+    },
+    {
+      "op": "testing.fake",
+      "operations": [],
+      "on": ["testing"],
+      "arguments": [
+        { "name": "steps", "in": "call", "type": "any", "required": true }
+      ],
+      "options": [],
+      "note": "plays a whole test on one fake: script lines, calls of its client, and reads of what was sent; every name is under testing",
+      "returns": { "type": null },
+      "names": {
+        "ts": null,
+        "python": { "access": ["FakeBeepy"], "signature": "FakeBeepy()" },
+        "php": { "access": ["FakeBeepy"], "signature": "new FakeBeepy()" },
+        "go": { "access": ["New"], "signature": "beepytest.New(t)" },
+        "rust": { "access": ["FakeBeepy", "new"], "signature": "FakeBeepy::new()" }
+      }
+    },
+    {
+      "op": "testing.signed_event",
+      "operations": [],
+      "on": ["testing"],
+      "arguments": [
+        { "name": "secret", "in": "call", "type": "string", "required": true },
+        { "name": "type", "in": "call", "type": "string", "required": true },
+        { "name": "data", "in": "call", "type": "map<any>", "required": true }
+      ],
+      "options": [],
+      "returns": { "type": "SignedEvent" },
+      "names": {
+        "ts": null,
+        "python": { "access": ["signed_event"], "signature": "signed_event(secret, type, data)" },
+        "php": { "access": ["SignedEvent"], "signature": "new SignedEvent($secret, $type, $data)" },
+        "go": { "access": ["SignedEvent"], "signature": "beepytest.SignedEvent(t, secret, type, data)" },
+        "rust": { "access": ["signed_event"], "signature": "signed_event(secret, type, data)?" }
+      }
+    }
+  ]
+}

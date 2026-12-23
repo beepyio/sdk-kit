@@ -1,0 +1,47 @@
+{
+  "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+  "post_id": "0193f0a9-2222-7aaa-8bbb-000000000002",
+  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+  "connection_id": "0193f0a9-7777-7aaa-8bbb-000000000001",
+  "dry_run": true,
+  "kind": "deploy",
+  "title": "Ship v2.4.1 to production?",
+  "text": "All checks passed.",
+  "questions": [
+    {
+      "key": "confirm",
+      "text": "Ship it now?",
+      "options": [
+        { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+        { "key": "deny", "label": "Deny", "description": "Stops here", "recommended": true }
+      ],
+      "multi": true,
+      "allow_text": true
+    }
+  ],
+  "ref": "deploy-8841",
+  "metadata": { "pipeline": 8841, "stages": ["build", "test"], "owner": { "team": "api" } },
+  "tags": ["deploy", "production"],
+  "tone": "warning",
+  "ignored_tags": [{ "tag": "Not a tag!", "reason": "invalid" }],
+  "callback_endpoint_id": "0193f0a9-8888-7aaa-8bbb-000000000001",
+  "status": "answered",
+  "expires_at": "2026-12-03T05:21:07Z",
+  "answer": {
+    "answers": { "confirm": { "options": ["approve"], "text": "Go ahead" } },
+    "answered_by": { "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001", "first_name": "Dana", "last_name": "Wright" },
+    "answered_at": "2026-12-03T04:22:40Z",
+    "answered_as": "stand_in",
+    "source": "app"
+  },
+  "cancelled_at": "2026-12-03T04:30:00Z",
+  "cancelled_by": "member",
+  "escalation": {
+    "step": "stand_in",
+    "escalated_at": "2026-12-03T04:21:40Z",
+    "stand_in_notified_at": "2026-12-03T04:22:00Z",
+    "stand_in_skipped_reason": "no_device"
+  },
+  "created_at": "2026-12-03T04:21:07Z",
+  "retry_after_s": 5
+}

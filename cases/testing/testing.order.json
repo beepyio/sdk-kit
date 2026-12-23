@@ -1,0 +1,173 @@
+{
+  "id": "testing.order",
+  "title": "Each line of the script belongs to one ask, in the order the asks are sent",
+  "since": "1.0.0",
+  "ops": ["asks.create", "asks.get", "asks.wait_for_answer", "testing.fake"],
+  "steps": [
+    {
+      "title": "three lines, three asks, the last one read first",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            { "script": "deny" },
+            { "script": "expire" },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "status": "pending" } }
+            },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "status": "pending" } }
+            },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v3?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "status": "pending" } }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 6, "field": "id" } },
+              "expect": { "ok": true, "result": { "title": "Ship v3?", "status": "expired" } }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 5, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "title": "Ship v2?", "status": "answered", "answer": { "answers": { "confirm": { "options": ["deny"] } } } }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 4, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "title": "Ship v1?", "status": "answered", "answer": { "answers": { "confirm": { "options": ["approve"] } } } }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 5, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "title": "Ship v2?", "status": "answered", "answer": { "answers": { "confirm": { "options": ["deny"] } } } }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "an ask that was sent before its line takes it when it is read",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            { "script": "approve" },
+            {
+              "op": "asks.wait_for_answer",
+              "args": { "ask_id": { "result_of": 1, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": { "end": "answered", "ask": { "answer": { "answers": { "confirm": { "options": ["approve"] } } } } }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a line goes to the next ask that is sent, not to one that was never read",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Delete the old database?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            { "script": "approve" },
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 3, "field": "id" } },
+              "expect": {
+                "ok": true,
+                "result": {
+                  "title": "Ship v2.4.1?",
+                  "status": "answered",
+                  "answer": { "answers": { "confirm": { "options": ["approve"] } } }
+                }
+              }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 1, "field": "id" } },
+              "expect": {
+                "ok": false,
+                "error": {
+                  "type": "mistake",
+                  "names": ["approve", "deny", "answer", "expire", "no_answer"],
+                  "says": ["Delete the old database?"]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

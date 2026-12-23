@@ -1,0 +1,206 @@
+{
+  "id": "testing.wrong-script",
+  "title": "A line that fits nothing is a mistake, and the same mistake at every later use",
+  "since": "1.0.0",
+  "ops": ["asks.create_and_wait", "testing.fake"],
+  "steps": [
+    {
+      "title": "a question the ask does not have",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "answer", "args": { "answers": { "confirm": "approve", "ship": "go" } } },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?", "ship"] } }
+            },
+            {
+              "read": "sent",
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?", "ship"] } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "an option the question does not have",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "answer", "args": { "answers": { "confirm": "yes" } } },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?", "confirm", "yes"] } }
+            },
+            {
+              "read": "sent",
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?", "confirm", "yes"] } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a question that is left out",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "answer", "args": { "answers": { "confirm": "approve" } } },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] },
+                    { "key": "note", "allow_text": true }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?", "note"] } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "approve for an ask that has no question confirm",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "approve" },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "ship", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?"] } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "deny for an ask that has no option deny",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "deny" },
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "later", "label": "Later" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["answer"], "says": ["Ship v2.4.1?"] } }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "an ask line after a failure line",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "fail", "args": { "status": 503, "code": "service_unavailable" } },
+            { "script": "approve", "expect": { "ok": false, "error": { "type": "mistake" } } },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake" } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a second failure line",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "no_network" },
+            {
+              "script": "fail",
+              "args": { "status": 503, "code": "service_unavailable" },
+              "expect": { "ok": false, "error": { "type": "mistake" } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake" } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "fail with a status that is no error",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "script": "fail",
+              "args": { "status": 200, "code": "internal_error" },
+              "expect": { "ok": false, "error": { "type": "mistake" } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake" } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "fail with a status above 599",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "script": "fail",
+              "args": { "status": 600, "code": "internal_error" },
+              "expect": { "ok": false, "error": { "type": "mistake" } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake" } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "fail without a code",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "script": "fail", "args": { "status": 503, "code": "" }, "expect": { "ok": false, "error": { "type": "mistake" } } },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake" } } }
+          ]
+        }
+      }
+    }
+  ]
+}

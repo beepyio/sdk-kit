@@ -1,0 +1,14 @@
+{
+  "id": "posts.retract",
+  "title": "Takes a post back: 204, nothing is returned",
+  "since": "1.0.0",
+  "ops": ["posts.retract"],
+  "call": { "op": "posts.retract", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+  "timeline": [
+    {
+      "request": { "method": "DELETE", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001" },
+      "respond": { "status": 204 }
+    }
+  ],
+  "expect": { "ok": true, "result": null }
+}

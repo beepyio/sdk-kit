@@ -1,0 +1,108 @@
+{
+  "id": "testing.unknown-call",
+  "title": "A call the fake does not play is a mistake that names the way out",
+  "since": "1.0.0",
+  "ops": ["asks.get", "channels.list", "key.get", "posts.get", "posts.list", "request", "runs.get", "testing.fake"],
+  "steps": [
+    {
+      "title": "the channels",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "op": "channels.list", "args": {}, "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "the key",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "op": "key.get", "args": {}, "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a list",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            { "op": "posts.list", "args": {}, "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a path of its own",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "request",
+              "args": { "method": "GET", "path": "/v1/channels" },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a post the test did not make",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "posts.get",
+              "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "a run the test did not start",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "runs.get",
+              "args": { "run": "nightly" },
+              "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake", "names": ["base_url"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "an ask the test did not send",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.get",
+              "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" },
+              "expect": { "ok": false, "error": { "type": "mistake" } }
+            },
+            { "read": "sent", "expect": { "ok": false, "error": { "type": "mistake" } } }
+          ]
+        }
+      }
+    }
+  ]
+}

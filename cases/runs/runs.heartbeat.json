@@ -1,0 +1,19 @@
+{
+  "id": "runs.heartbeat",
+  "title": "A heartbeat is an update with an empty object as body",
+  "since": "1.0.0",
+  "ops": ["runs.heartbeat"],
+  "call": { "op": "runs.heartbeat", "args": { "run": "deploy:api/8841" } },
+  "timeline": [
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/runs/deploy:api/8841",
+        "raw_path": "/v1/runs/deploy%3Aapi%2F8841",
+        "json": {}
+      },
+      "respond": { "status": 202, "json": { "run_id": "0193f0a9-5555-7aaa-8bbb-000000000001", "seq": 2 } }
+    }
+  ],
+  "expect": { "ok": true, "result": null }
+}

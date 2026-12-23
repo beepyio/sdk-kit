@@ -1,0 +1,66 @@
+{
+  "id": "headers.every-call",
+  "title": "Every request names the SDK and its language, a product token stands in front, and a cookie is never sent back",
+  "since": "1.0.0",
+  "ops": ["asks.get", "posts.create"],
+  "steps": [
+    {
+      "title": "both tries of a read",
+      "call": { "op": "asks.get", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001",
+            "headers": { "user-agent": { "match": "^beepy-sdk-([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1/\\d+\\.\\d+$" } }
+          },
+          "respond": {
+            "status": 503,
+            "headers": { "retry-after": "1", "set-cookie": "kit=1; Path=/" },
+            "problem": { "code": "service_unavailable", "title": "Try again.", "status": 503 }
+          }
+        },
+        { "sleep_s": 1 },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001",
+            "headers": {
+              "user-agent": { "match": "^beepy-sdk-([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1/\\d+\\.\\d+$" },
+              "cookie": { "absent": true }
+            }
+          },
+          "respond": { "status": 200, "fixture": "ask.pending" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "ask.pending" },
+        "retries": [{ "code": "service_unavailable", "wait_s": 1, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "a write with a product token",
+      "client": { "user_agent": "kit-example/1.0" },
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": {
+              "user-agent": { "match": "^kit-example/1\\.0 beepy-sdk-([a-z]+)/\\d+\\.\\d+\\.\\d+\\S* \\1/\\d+\\.\\d+$" },
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "post-write-result.created" }, "replayed": false }
+    }
+  ]
+}

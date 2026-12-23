@@ -1,0 +1,45 @@
+{
+  "id": "posts.retract.other-status",
+  "title": "Only 204 says that the post is taken back: any other 2xx is an API error with its status, and final",
+  "since": "1.0.0",
+  "ops": ["posts.retract"],
+  "steps": [
+    {
+      "title": "a web page with 200",
+      "call": { "op": "posts.retract", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "headers": { "content-type": "text/html" },
+            "text": "<html><body>Sign in to the network</body></html>"
+          }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "JSON with 200",
+      "call": { "op": "posts.retract", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001" },
+          "respond": { "status": 200, "json": { "message": "Service is starting" } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 200, "code": "http_200", "problem": null } }
+    },
+    {
+      "title": "202 without a body",
+      "call": { "op": "posts.retract", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "DELETE", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001" },
+          "respond": { "status": 202 }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 202, "code": "http_202", "problem": null } }
+    }
+  ]
+}

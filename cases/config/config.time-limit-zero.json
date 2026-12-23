@@ -1,0 +1,30 @@
+{
+  "id": "config.time-limit-zero",
+  "title": "A time limit of 0 is refused before any request, also the one of a whole wait",
+  "since": "1.0.0",
+  "ops": ["asks.create_and_wait", "asks.wait_for_answer", "key.get"],
+  "steps": [
+    {
+      "title": "the client's time limit",
+      "client": { "timeout_s": 0 },
+      "call": { "op": "key.get", "args": {} },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "the time limit of a wait",
+      "call": { "op": "asks.wait_for_answer", "args": { "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001", "timeout_s": 0 } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "the same with a new ask: the ask is not made",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": { "body": { "title": "Ship it?", "questions": [{ "key": "confirm" }] }, "timeout_s": 0 }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    }
+  ]
+}

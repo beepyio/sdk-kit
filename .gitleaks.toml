@@ -1,0 +1,11 @@
+# The webhook vectors need a signing secret. Each one is made up, says so when it is decoded, and is allowed here by its
+# exact value, so any other secret is still found.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up secrets of the webhook vectors"
+regexes = [
+  # decodes to "kit-example-key-not-a-real-one!!"; one vector has it without its prefix
+  '''(whsec_)?a2l0LWV4YW1wbGUta2V5LW5vdC1hLXJlYWwtb25lISE=''',
+]

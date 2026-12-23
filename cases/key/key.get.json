@@ -1,0 +1,9 @@
+{
+  "id": "key.get",
+  "title": "Reads the key the client uses",
+  "since": "1.0.0",
+  "ops": ["key.get"],
+  "call": { "op": "key.get", "args": {} },
+  "timeline": [{ "request": { "method": "GET", "path": "/v1/key" }, "respond": { "status": 200, "fixture": "key-info.api" } }],
+  "expect": { "ok": true, "result": { "fixture": "key-info.api" } }
+}

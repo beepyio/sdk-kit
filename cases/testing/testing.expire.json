@@ -1,0 +1,27 @@
+{
+  "id": "testing.expire",
+  "title": "Nobody answers and the ask expires: the wait ends without an approval",
+  "since": "1.0.0",
+  "ops": ["approved", "asks.create_and_wait", "testing.fake"],
+  "call": {
+    "op": "testing.fake",
+    "args": {
+      "steps": [
+        { "script": "expire" },
+        {
+          "op": "asks.create_and_wait",
+          "args": {
+            "body": {
+              "title": "Ship v2.4.1?",
+              "questions": [
+                { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+              ]
+            }
+          },
+          "expect": { "ok": true, "result": { "end": "expired", "ask": { "status": "expired", "answer": null } }, "replayed": false }
+        },
+        { "op": "approved", "args": { "result": { "result_of": 2 } }, "expect": { "ok": true, "result": false } }
+      ]
+    }
+  }
+}

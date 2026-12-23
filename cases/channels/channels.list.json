@@ -1,0 +1,34 @@
+{
+  "id": "channels.list",
+  "title": "Lists channels: no query when nothing is given, and exactly the filters that are given",
+  "since": "1.0.0",
+  "ops": ["channels.list"],
+  "steps": [
+    {
+      "title": "nothing given",
+      "call": { "op": "channels.list", "args": {} },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/channels" },
+          "respond": { "status": 200, "fixture": "channel-page.last" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "channel-page.last" } }
+    },
+    {
+      "title": "every filter; there is a next page",
+      "call": { "op": "channels.list", "args": { "query": { "type": "api", "limit": 2, "cursor": "bmV3ZXI+MTc5NjI3/w==" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/v1/channels",
+            "query": { "type": "api", "limit": 2, "cursor": "bmV3ZXI+MTc5NjI3/w==" }
+          },
+          "respond": { "status": 200, "fixture": "channel-page.with-next" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "channel-page.with-next" } }
+    }
+  ]
+}

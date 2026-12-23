@@ -1,0 +1,82 @@
+{
+  "id": "runs.end-and-get",
+  "title": "Ends a run with an idempotency key, then reads it",
+  "since": "1.0.0",
+  "ops": ["runs.end", "runs.get"],
+  "steps": [
+    {
+      "title": "ended, with a new key",
+      "call": {
+        "op": "runs.end",
+        "args": {
+          "run": "deploy:api/8841",
+          "body": {
+            "result": "succeeded",
+            "text": "Live in 3 regions",
+            "url": "https://ci.example.com/runs/42",
+            "body": { "regions": ["eu", "us", "ap"] },
+            "body_type": "json"
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs/deploy:api/8841/end",
+            "raw_path": "/v1/runs/deploy%3Aapi%2F8841/end",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": {
+              "result": "succeeded",
+              "text": "Live in 3 regions",
+              "url": "https://ci.example.com/runs/42",
+              "body": { "regions": ["eu", "us", "ap"] },
+              "body_type": "json"
+            }
+          },
+          "respond": { "status": 200, "fixture": "run.succeeded" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "run.succeeded" }, "replayed": false }
+    },
+    {
+      "title": "ended again with the caller's key: the stored answer",
+      "call": {
+        "op": "runs.end",
+        "args": {
+          "run": "0193f0a9-5555-7aaa-8bbb-000000000001",
+          "body": { "result": "succeeded" },
+          "idempotency_key": "end:8841"
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs/0193f0a9-5555-7aaa-8bbb-000000000001/end",
+            "headers": { "idempotency-key": "end:8841" },
+            "json": { "result": "succeeded" }
+          },
+          "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "run.succeeded" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "run.succeeded" }, "replayed": true }
+    },
+    {
+      "title": "read by run key",
+      "call": { "op": "runs.get", "args": { "run": "deploy:api/8841" } },
+      "timeline": [
+        {
+          "request": { "method": "GET", "path": "/v1/runs/deploy:api/8841", "raw_path": "/v1/runs/deploy%3Aapi%2F8841" },
+          "respond": { "status": 200, "fixture": "run.succeeded" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "run.succeeded" }, "replayed": false }
+    }
+  ]
+}

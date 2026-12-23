@@ -1,0 +1,82 @@
+{
+  "id": "retry.network",
+  "title": "A dropped connection is tried again with the same key; three in a row are a network error",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "steps": [
+    {
+      "title": "dropped once",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": false,
+        "retries": [{ "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    },
+    {
+      "title": "dropped three times",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 2, "max": 2.5 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "drop": true }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": { "type": "network" },
+        "retries": [
+          { "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 },
+          { "wait_s": { "min": 2, "max": 2.5 }, "next_try": 3 }
+        ]
+      }
+    }
+  ]
+}

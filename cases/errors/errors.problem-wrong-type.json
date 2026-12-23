@@ -1,0 +1,81 @@
+{
+  "id": "errors.problem-wrong-type",
+  "title": "A known field with another JSON type in a problem is passed over, and the code stays",
+  "since": "1.0.0",
+  "ops": ["posts.create", "posts.resolve"],
+  "steps": [
+    {
+      "title": "several fields of a final answer",
+      "call": { "op": "posts.resolve", "args": { "post_id": "0193f0a9-2222-7aaa-8bbb-000000000001" } },
+      "timeline": [
+        {
+          "request": { "method": "POST", "path": "/v1/posts/0193f0a9-2222-7aaa-8bbb-000000000001/resolve" },
+          "respond": {
+            "status": 409,
+            "problem": {
+              "code": "conflict",
+              "title": "The post cannot be resolved.",
+              "status": 409,
+              "detail": { "text": "Try later." },
+              "request_id": 7,
+              "errors": "none",
+              "limit": "many",
+              "ask": "answered"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "api",
+          "status": 409,
+          "code": "conflict",
+          "problem": {
+            "code": "conflict",
+            "title": "The post cannot be resolved.",
+            "status": 409,
+            "detail": null,
+            "errors": null,
+            "limit": null,
+            "ask": null
+          }
+        }
+      }
+    },
+    {
+      "title": "a wait that is no number: the SDK's own wait, and the same key",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": {
+            "status": 429,
+            "problem": { "code": "rate_limited", "title": "Too many requests.", "status": 429, "retry_after_s": "soon" }
+          }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/posts",
+            "headers": { "idempotency-key": { "same": "key1" } },
+            "json": { "title": "Deploy finished" }
+          },
+          "respond": { "status": 201, "fixture": "post-write-result.created" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "fixture": "post-write-result.created" },
+        "replayed": false,
+        "retries": [{ "code": "rate_limited", "wait_s": { "min": 1, "max": 1.25 }, "next_try": 2 }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "0193f0a9-2222-7aaa-8bbb-000000000001",
+  "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+  "connection_id": "0193f0a9-7777-7aaa-8bbb-000000000001",
+  "is_test": true,
+  "dry_run": true,
+  "sender": { "type": "api_key", "id": "0193f0a9-4444-7aaa-8bbb-000000000001", "name": "CI" },
+  "title": "Deploy failed",
+  "text": "api v2.4.1 did not start",
+  "priority": "urgent",
+  "url": "https://ci.example.com/runs/42",
+  "links": [
+    {
+      "url": "https://files.example.com/log.txt",
+      "host": "files.example.com",
+      "label": "Log",
+      "kind": "attachment",
+      "file_name": "log.txt"
+    }
+  ],
+  "event": "deploy.failed",
+  "tags": ["deploy", "production"],
+  "tone": "error",
+  "collapse_key": "deploy:api",
+  "revision": 3,
+  "body_summary": { "type": "code", "keys": 2, "lines": 14, "rows": 6, "bytes": 340, "invalid": true, "language": "python" },
+  "status": "resolved",
+  "resolved_at": "2026-12-03T04:40:00Z",
+  "resolved_by": { "type": "api_key", "id": "0193f0a9-4444-7aaa-8bbb-000000000001", "name": "CI" },
+  "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+  "run_id": "0193f0a9-5555-7aaa-8bbb-000000000001",
+  "expires_at": "2026-12-10T04:21:07Z",
+  "created_at": "2026-12-03T04:21:07Z",
+  "updated_at": "2026-12-03T04:40:00Z"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "retry.in-progress",
+  "title": "409 idempotency_in_progress: the first call is still at work, so the same key is sent again, and its answer is that of this call",
+  "since": "1.0.0",
+  "ops": ["posts.create"],
+  "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" } } },
+  "timeline": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": { "idempotency-key": { "capture": "key1" } },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": {
+        "status": 409,
+        "headers": { "retry-after": "1" },
+        "problem": { "code": "idempotency_in_progress", "title": "The first call is still running.", "status": 409 }
+      }
+    },
+    { "sleep_s": 1 },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/posts",
+        "headers": { "idempotency-key": { "same": "key1" } },
+        "json": { "title": "Deploy finished" }
+      },
+      "respond": { "status": 200, "headers": { "idempotent-replayed": "true" }, "fixture": "post-write-result.created" }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "result": { "fixture": "post-write-result.created" },
+    "replayed": false,
+    "retries": [{ "code": "idempotency_in_progress", "wait_s": 1, "next_try": 2 }]
+  }
+}

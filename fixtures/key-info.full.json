@@ -1,0 +1,23 @@
+{
+  "id": "0193f0a9-4444-7aaa-8bbb-000000000001",
+  "kind": "api",
+  "mode": "live",
+  "name": "CI",
+  "prefix": "bpy_live_",
+  "last4": "x7Qd",
+  "scopes": ["posts:write", "asks:write", "own:read"],
+  "workspace": { "id": "0193f0a9-9999-7aaa-8bbb-000000000001", "name": "Example", "plan_key": "pro" },
+  "app": { "id": "0193f0a9-aaaa-7aaa-8bbb-000000000001", "name": "Example app", "status": "live", "mode": "live" },
+  "channel_access": "custom",
+  "channels": [{ "id": "0193f0a9-3333-7aaa-8bbb-000000000001", "name": "Deploys" }],
+  "default_channel": { "id": "0193f0a9-3333-7aaa-8bbb-000000000001", "name": "Deploys" },
+  "reached_channels": [
+    { "id": "0193f0a9-3333-7aaa-8bbb-000000000001", "name": "Deploys", "recipients": "team", "default": true }
+  ],
+  "reached_count": 1,
+  "maker": { "id": "0193f0a9-6666-7aaa-8bbb-000000000001", "name": "Dana Wright", "email": "dana@example.com" },
+  "origin": "panel",
+  "expires_at": "2027-12-03T04:21:07Z",
+  "rate_limit_per_minute": 60,
+  "usage": [{ "limit_key": "posts_month", "limit": 10000, "used": 412, "resets_at": "2027-01-01T00:00:00Z" }]
+}

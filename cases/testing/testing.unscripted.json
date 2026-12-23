@@ -1,0 +1,173 @@
+{
+  "id": "testing.unscripted",
+  "title": "An ask nobody wrote a line for never reads as anything: it is a mistake that names the fix",
+  "since": "1.0.0",
+  "ops": ["asks.create", "asks.create_and_wait", "asks.get", "asks.wait", "asks.wait_for_answer", "posts.create", "testing.fake"],
+  "steps": [
+    {
+      "title": "create and wait; every later use raises it again",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create_and_wait",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "read": "sent_asks",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "read": "sent_posts",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "op": "posts.create",
+              "args": { "body": { "title": "Deployed" } },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "get",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "title": "Ship v2.4.1?", "status": "pending" } }
+            },
+            {
+              "op": "asks.get",
+              "args": { "ask_id": { "result_of": 1, "field": "id" } },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "one wait call",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "title": "Ship v2.4.1?", "status": "pending" } }
+            },
+            {
+              "op": "asks.wait",
+              "args": { "ask_id": { "result_of": 1, "field": "id" } },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "wait for the answer",
+      "call": {
+        "op": "testing.fake",
+        "args": {
+          "steps": [
+            {
+              "op": "asks.create",
+              "args": {
+                "body": {
+                  "title": "Ship v2.4.1?",
+                  "questions": [
+                    { "key": "confirm", "options": [{ "key": "approve", "label": "Approve" }, { "key": "deny", "label": "Deny" }] }
+                  ]
+                }
+              },
+              "expect": { "ok": true, "result": { "title": "Ship v2.4.1?", "status": "pending" } }
+            },
+            {
+              "op": "asks.wait_for_answer",
+              "args": { "ask_id": { "result_of": 1, "field": "id" } },
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            },
+            {
+              "read": "sent",
+              "expect": {
+                "ok": false,
+                "error": { "type": "mistake", "names": ["approve", "deny", "answer", "expire", "no_answer"], "says": ["Ship v2.4.1?"] }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

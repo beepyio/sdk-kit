@@ -1,0 +1,201 @@
+{
+  "id": "asks.create",
+  "title": "Asks a question: only the given fields are sent; an after_s of 0 is sent too",
+  "since": "1.0.0",
+  "ops": ["asks.create"],
+  "steps": [
+    {
+      "title": "title and one question",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [{ "key": "approve", "label": "Approve", "recommended": true }, { "key": "deny", "label": "Deny" }]
+              }
+            ]
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": {
+              "idempotency-key": {
+                "capture": "key1",
+                "match": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ]
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.pending" }
+        }
+      ],
+      "expect": { "ok": true, "result": { "fixture": "ask.pending" }, "replayed": false }
+    },
+    {
+      "title": "every field, with the caller's key, answered from the store",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "text": "Ship it now?",
+                "options": [
+                  { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              },
+              {
+                "key": "regions",
+                "text": "Where?",
+                "options": [{ "key": "eu", "label": "Europe" }, { "key": "us", "label": "America" }],
+                "multi": true,
+                "allow_text": true
+              }
+            ],
+            "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+            "text": "All checks passed.",
+            "priority": "urgent",
+            "kind": "deploy",
+            "expires_in": 900,
+            "ref": "deploy-8841",
+            "metadata": { "pipeline": 8841, "owner": { "team": "api" } },
+            "callback_endpoint_id": "0193f0a9-8888-7aaa-8bbb-000000000001",
+            "test_outcome": {
+              "status": "answered",
+              "answers": { "confirm": { "options": ["approve"] }, "regions": { "options": ["eu"], "text": "Only Europe" } },
+              "after_s": 0
+            },
+            "url": "https://ci.example.com/runs/42",
+            "event": "deploy.waiting",
+            "tags": ["deploy", "production"],
+            "tone": "warning",
+            "body": "print('ready')\n",
+            "body_type": "code",
+            "language": "python"
+          },
+          "idempotency_key": "ask:deploy-8841"
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": "ask:deploy-8841" },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "text": "Ship it now?",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                },
+                {
+                  "key": "regions",
+                  "text": "Where?",
+                  "options": [{ "key": "eu", "label": "Europe" }, { "key": "us", "label": "America" }],
+                  "multi": true,
+                  "allow_text": true
+                }
+              ],
+              "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+              "text": "All checks passed.",
+              "priority": "urgent",
+              "kind": "deploy",
+              "expires_in": 900,
+              "ref": "deploy-8841",
+              "metadata": { "pipeline": 8841, "owner": { "team": "api" } },
+              "callback_endpoint_id": "0193f0a9-8888-7aaa-8bbb-000000000001",
+              "test_outcome": {
+                "status": "answered",
+                "answers": { "confirm": { "options": ["approve"] }, "regions": { "options": ["eu"], "text": "Only Europe" } },
+                "after_s": 0
+              },
+              "url": "https://ci.example.com/runs/42",
+              "event": "deploy.waiting",
+              "tags": ["deploy", "production"],
+              "tone": "warning",
+              "body": "print('ready')\n",
+              "body_type": "code",
+              "language": "python"
+            }
+          },
+          "respond": {
+            "status": 200,
+            "headers": { "idempotent-replayed": "true" },
+            "fixture": "ask.pending",
+            "merge": {
+              "questions": [
+                {
+                  "key": "confirm",
+                  "text": "Ship it now?",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                },
+                {
+                  "key": "regions",
+                  "text": "Where?",
+                  "options": [{ "key": "eu", "label": "Europe" }, { "key": "us", "label": "America" }],
+                  "multi": true,
+                  "allow_text": true
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": {
+          "fixture": "ask.pending",
+          "merge": {
+            "questions": [
+              {
+                "key": "confirm",
+                "text": "Ship it now?",
+                "options": [
+                  { "key": "approve", "label": "Approve", "description": "Starts the deploy", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              },
+              {
+                "key": "regions",
+                "text": "Where?",
+                "options": [{ "key": "eu", "label": "Europe" }, { "key": "us", "label": "America" }],
+                "multi": true,
+                "allow_text": true
+              }
+            ]
+          }
+        },
+        "replayed": true
+      }
+    }
+  ]
+}

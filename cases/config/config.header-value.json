@@ -1,0 +1,33 @@
+{
+  "id": "config.header-value",
+  "title": "An idempotency key or product token that a header cannot carry is refused before any request",
+  "since": "1.0.0",
+  "ops": ["key.get", "posts.create"],
+  "steps": [
+    {
+      "title": "an idempotency key with a line break",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" }, "idempotency_key": "deploy\nx-other: 1" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "an idempotency key that ends with a line break: it is not trimmed",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" }, "idempotency_key": "deploy-8841\r\n" } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "an idempotency key of only white space",
+      "call": { "op": "posts.create", "args": { "body": { "title": "Deploy finished" }, "idempotency_key": "  " } },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "a product token with a line break",
+      "client": { "user_agent": "kit-example/1.0\r\nx-other: 1" },
+      "call": { "op": "key.get", "args": {} },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    }
+  ]
+}
