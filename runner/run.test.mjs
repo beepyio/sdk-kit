@@ -4,9 +4,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { loadKit } from "../checks/lib/kit.mjs";
 import { spelled } from "../checks/lib/testing-names.mjs";
+import { startDriver } from "./driver-process.mjs";
 import { differences, holdsKey, isDriverFault, judge, judgeFake } from "./judge.mjs";
 import { itemsOf, runKit } from "./run.mjs";
 
@@ -64,6 +66,16 @@ for (const [fault, says] of [
 test("a driver that does not start fails the run", async () => {
   const { ok, faults } = await runKit({ kit, command: "exit 7", only: CASE });
   assert.deepEqual([ok, faults], [false, ["the driver ended (exit code 7)"]]);
+});
+
+test("a driver that closes its input and ends is reported with its end, one that lives on with the closed input", async () => {
+  const askAfterClose = async (command) => {
+    const driver = startDriver(command, {});
+    await sleep(200); // the input is closed by now, so the write fails
+    return driver.ask({ op: "hello" }, 5_000).then(() => null, (error) => error.message);
+  };
+  assert.equal(await askAfterClose("exec 0<&-; sleep 0.4; exit 7"), "the driver ended (exit code 7)");
+  assert.equal(await askAfterClose("exec 0<&-; sleep 30"), "the driver closed its standard input");
 });
 
 test("a driver that breaks is started again, three times", async () => {
