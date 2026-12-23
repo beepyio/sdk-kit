@@ -124,7 +124,7 @@ jobs:
       contents: write # the tag and the GitHub Release
       issues: write # release-please marks the Release PR as released
       pull-requests: write # the same
-      # FILL IN Python and Rust: id-token: write (the registry's short-lived token) · Python: attestations: write
+      # FILL IN Python and Rust: id-token: write (the registry's short-lived token; for PyPI it signs the attestations too)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
