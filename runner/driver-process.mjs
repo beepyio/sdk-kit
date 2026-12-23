@@ -4,6 +4,9 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
+/** How long a driver whose input is closed may take to end before the closed input itself is the fault. */
+const END_MS = 1_000;
+
 /** The driver broke the protocol: it ended, was too slow, or wrote something that is no answer. */
 export class DriverBroken extends Error {}
 
@@ -43,9 +46,14 @@ export function startDriver(command, env) {
     waiting = null;
   };
 
-  child.stdin.on("error", () => fail("the driver closed its standard input"));
+  // A driver that ends at once closes its input first, and the exit code says more: wait a moment for it.
+  let inputClosed;
+  child.stdin.on("error", () => {
+    inputClosed ??= setTimeout(() => fail("the driver closed its standard input"), END_MS);
+  });
   child.once("error", (error) => fail(`the driver did not start: ${error.message}`));
   child.once("close", (code, signal) => {
+    clearTimeout(inputClosed);
     if (!closing || code !== 0) fail(`the driver ended (${signal ?? `exit code ${code}`})`);
   });
 

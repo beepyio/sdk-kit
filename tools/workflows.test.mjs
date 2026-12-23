@@ -83,7 +83,7 @@ test("CodeQL reads the language of the repository it is in", { skip: steps.skip 
   assert.deepEqual(await Promise.all(["pyproject.toml", "go.mod", "Cargo.toml", "composer.json"].map(languages)), ["actions,python", "actions,go", "actions,rust", "actions"]);
 });
 
-test("release-please raises the version file, and the first release is 1.0.0", () => {
+test("release-please raises the version file", () => {
   const config = JSON.parse(read("release-please-config.json"));
   assert.deepEqual([config["release-type"], config.packages["."]["version-file"], config.draft, config["force-tag-creation"]], ["simple", "VERSION", true, true]);
   assert.ok(existsSync(join(KIT_ROOT, ".release-please-manifest.json")));

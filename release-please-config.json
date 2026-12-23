@@ -24,8 +24,7 @@
     ".": {
       "package-name": "sdk-kit",
       "changelog-path": "CHANGELOG.md",
-      "version-file": "VERSION",
-      "release-as": "1.0.0"
+      "version-file": "VERSION"
     }
   }
 }
