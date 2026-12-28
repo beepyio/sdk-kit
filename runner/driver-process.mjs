@@ -12,6 +12,9 @@ export class DriverBroken extends Error {}
 
 const cut = (text) => (text.length > 200 ? `${text.slice(0, 200)}…` : text);
 
+/** JSON on one line for every reader: some also end a line at U+2028 and U+2029, which JSON may hold as they are. */
+const oneLine = (message) => JSON.stringify(message).replace(/[\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
+
 /**
  * Starts `command` in a shell. `ask(message, limitMs)` sends one line and resolves with the answer; after a
  * DriverBroken the process is stopped and must not be used again.
@@ -86,7 +89,7 @@ export function startDriver(command, env) {
           then(value);
         };
         waiting = { resolve: settle(resolve), reject: settle(reject) };
-        child.stdin.write(`${JSON.stringify(message)}\n`);
+        child.stdin.write(`${oneLine(message)}\n`);
       });
     },
     /** Closes the driver's standard input, waits for its end, and returns what was wrong, or null. */

@@ -161,13 +161,15 @@ function modelFindings(kit) {
 function returnFinding(kit, op) {
   const { contract, models } = kit;
   const type = op.returns.type;
-  if (type === null || op.operations.length !== 1) return null;
+  const returned = models.returned.find((t) => t.name === type);
+  // What the SDKs make themselves is in no answer.
+  if (type === null || models.ours.some((t) => t.name === type)) return null;
   const { responses } = contract.operations.get(op.operations[0].operationId).op;
   const answers = Object.entries(responses)
     .filter(([status]) => /^2\d\d$/.test(status))
     .flatMap(([, r]) => Object.values(contract.follow(r).content ?? {}))
     .map((c) => c.schema.$ref?.split("/").at(-1));
-  const places = [models.returned.find((t) => t.name === type)?.contract].flat();
+  const places = [returned?.contract].flat();
   return answers.length > 0 && answers.every((a) => places.includes(a)) ? null : `returns ${type}, the contract gives ${answers.join(", ")}`;
 }
 

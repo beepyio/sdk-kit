@@ -17,6 +17,7 @@ const TIMEOUT_CASE = "retry.timeout";
 const PROTOCOL_ARGS = {
   request: ["method", "path", "query", "json", "idempotency_key"],
   approved: ["ask", "result", "question", "option"],
+  approved_for: ["ask", "result", "runs", "where", "question", "option"],
   "testing.signed_event": ["secret", "type", "data"],
 };
 const FAKE = "testing.fake";
@@ -28,6 +29,9 @@ const isNewer = (a, b) => {
   const i = x.findIndex((n, k) => n !== y[k]);
   return i !== -1 && x[i] > y[i];
 };
+
+/** What the kit is called after a case is added: a minor release. Until then `VERSION` is still the last one. */
+const nextRelease = (version) => version.replace(/^(\d+)\.(\d+)\..*$/, (_, major, minor) => `${major}.${Number(minor) + 1}.0`);
 
 /** `PostWriteResult` → `post-write-result`, the first part of a fixture's name. */
 const kebab = (name) => name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase();
@@ -52,9 +56,10 @@ function argumentFindings(kit, call) {
   const given = Object.keys(call.args);
   if (PROTOCOL_ARGS[op.op] !== undefined) {
     const found = given.filter((k) => !PROTOCOL_ARGS[op.op].includes(k)).map((k) => `${op.op} has no argument "${k}"`);
-    if (op.op === "approved") {
-      if (given.includes("ask") === given.includes("result")) found.push("approved needs either ask or result");
-      if (given.includes("question") !== given.includes("option")) found.push("approved needs question and option, or neither");
+    if (op.op === "approved" || op.op === "approved_for") {
+      if (given.includes("ask") === given.includes("result")) found.push(`${op.op} needs either ask or result`);
+      if (given.includes("question") !== given.includes("option")) found.push(`${op.op} needs question and option, or neither`);
+      if (op.op === "approved_for" && !given.includes("runs")) found.push("approved_for needs \"runs\"");
     } else {
       const needed = op.op === "request" ? ["method", "path"] : PROTOCOL_ARGS[op.op];
       for (const k of needed) if (!given.includes(k)) found.push(`${op.op} needs "${k}"`);
@@ -146,7 +151,7 @@ function caseFindings(kit) {
   const checkItem = (item, path) => {
     if (seen.has(item.id)) found.push(`${path}: the id ${item.id} is also in ${seen.get(item.id)}`);
     seen.set(item.id, path);
-    if (isNewer(item.since, kit.version)) found.push(`${path}: since ${item.since} is newer than the kit, ${kit.version}`);
+    if (isNewer(item.since, nextRelease(kit.version))) found.push(`${path}: since ${item.since} is newer than the kit, ${kit.version}, and its next release`);
   };
 
   for (const { path, data } of kit.cases) {
@@ -199,7 +204,7 @@ function fixtureFindings(kit) {
 
 /**
  * An optional `""` or `false` in a type whose Go form is plain: a Go SDK cannot tell it from a missing field, so a case
- * that holds one would fail an SDK that is right.
+ * that holds one would fail an SDK that is right. The same for the details of a new ask.
  */
 function plainFindings(kit) {
   const optional = (name) => kit.models.returned.find((t) => t.name === name)?.fields.filter((f) => f.optional).map((f) => f.name) ?? [];
@@ -209,7 +214,8 @@ function plainFindings(kit) {
   const list = (value) => (Array.isArray(value) ? value : []);
   const walk = (value) => {
     if (value === null || typeof value !== "object") return [];
-    const own = list(value.questions).flatMap((q) => [...zeros(q, question, "questions"), ...list(q?.options).flatMap((o) => zeros(o, option, "options"))]);
+    const sent = value.body?.details ?? {};
+    const own = [...zeros(sent, Object.keys(sent), "details"), ...list(value.questions).flatMap((q) => [...zeros(q, question, "questions"), ...list(q?.options).flatMap((o) => zeros(o, option, "options"))])];
     return [...own, ...Object.values(value).flatMap(walk)];
   };
   return [...kit.fixtures, ...kit.cases].flatMap(({ path, data }) => walk(data).map((w) => `${path}: ${w}`));

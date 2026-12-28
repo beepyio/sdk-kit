@@ -98,6 +98,8 @@ describe("the steps of a bot's branch", steps, () => {
   const SYNC = `${KIT}/contract-sync.yml`;
   const contract = read("contract/public.v1.yaml");
   const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+  const newer = contract.replace(/\n {2}version: \S+\n/, "\n  version: 99.0.0\n");
+  const { contract_version: current } = JSON.parse(read("contract/SOURCE.json"));
   function sync(published) {
     const repo = repository({ "README.md": "x" });
     for (const dir of ["contract", "interface", "checks", "tools"]) cpSync(join(KIT_ROOT, dir), join(repo.root, dir), { recursive: true });
@@ -111,10 +113,10 @@ describe("the steps of a bot's branch", steps, () => {
   }
 
   test("contract-sync: an addition becomes one pull request with the list of what is new", async () => {
-    const published = contract.replace("\n  version: 1.0.0\n", "\n  version: 1.1.0\n").replace("\n        - invalid_request\n", "$&        - too_loud\n");
+    const published = newer.replace("\n        - invalid_request\n", "$&        - too_loud\n");
     const { repo, check } = sync(published);
     const found = await check();
-    assert.deepEqual([found.status, found.outputs], [0, { newer: "true", version: "1.1.0" }], found.text);
+    assert.deepEqual([found.status, found.outputs], [0, { newer: "true", version: "99.0.0" }], found.text);
     assert.match(found.text, /too_loud/);
     // The step after it finds the report in the same temporary folder.
     const write = (pulls) => {
@@ -122,7 +124,7 @@ describe("the steps of a bot's branch", steps, () => {
       return runStep(script, {
         cwd: repo.root,
         gh: { "auth setup-git": "", "pr list": pulls, "pr create": "", "pr edit": "" },
-        env: { NEWER: "true", VERSION: "1.1.0", BRANCH: "contract-sync" },
+        env: { NEWER: "true", VERSION: "99.0.0", BRANCH: "contract-sync" },
       });
     };
     const first = await write([]);
@@ -142,8 +144,8 @@ describe("the steps of a bot's branch", steps, () => {
 
   test("contract-sync: the same contract changes nothing, one that takes something away fails", async () => {
     const same = await sync(contract).check();
-    assert.deepEqual([same.status, same.outputs], [0, { newer: "false", version: "1.0.0" }], same.text);
-    const { repo, check } = sync(contract.replace("\n  version: 1.0.0\n", "\n  version: 1.1.0\n").replace("\n        - invalid_request\n", "\n"));
+    assert.deepEqual([same.status, same.outputs], [0, { newer: "false", version: current }], same.text);
+    const { repo, check } = sync(newer.replace("\n        - invalid_request\n", "\n"));
     const refused = await check();
     assert.deepEqual([refused.status, refused.outputs], [1, {}], refused.text);
     assert.match(refused.text, /the value "invalid_request" is gone[\s\S]*::error::/);

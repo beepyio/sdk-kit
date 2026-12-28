@@ -11,6 +11,7 @@ The driver judges nothing. This page is all you need to write one.
 - [The driver](#the-driver)
 - [Arguments of each op](#arguments-of-each-op)
 - [Writing the answer](#writing-the-answer)
+- [An ask with details](#an-ask-with-details)
 - [The test helper](#the-test-helper)
 - [Sleep and clock](#sleep-and-clock)
 - [What the mock checks](#what-the-mock-checks)
@@ -50,7 +51,7 @@ op its public name in every language. `access` is the way to the method, `signat
   `$beepy->posts()->create(…)`). So a wrong name in the SDK fails by itself. Never write the names into the driver. The runner
   starts the driver with `BEEPY_KIT_DIR` set to the kit's folder; read `interface/interface.json` there.
 - **Go and Rust:** the driver has one line per op, and compiles only if the names exist.
-- `approved` is a method of the returned `Ask` and `WaitResult`. `webhook.verify` is a method of `Webhook`, which is made with a
+- `approved` and `approved_for` are methods of the returned `Ask` and `WaitResult`. `webhook.verify` is a method of `Webhook`, which is made with a
   secret and no API key.
 
 `interface.json` also holds the names around the ops:
@@ -150,12 +151,13 @@ must reach it (`progress: 0`): in Go those fields are pointers, marked `go_type`
 struct does not have be a `driver` error, never dropped in silence.
 A value may be one the SDK has no name for, like the priority `critical`: pass it as an open value.
 
-Three ops have arguments of their own, and so have the two of [the test helper](#the-test-helper):
+Four ops have arguments of their own, and so have the two of [the test helper](#the-test-helper):
 
 | Op | `args` |
 |---|---|
 | `request` | `method`, `path`, and when given `query`, `json`, `idempotency_key` |
 | `approved` | `ask` (an ask as the API sends it) **or** `result` (`{"ask": …, "end": …}`), and `question` with `option`, always both or neither. Read the ask with the reader the SDK uses for API answers (it is not public; the driver may reach it), put it in a `WaitResult` for `result`, then call its method. Neither given: call it without arguments, so the SDK's own defaults are tested. No request is made |
+| `approved_for` | as `approved`, and `runs` and `where`: what is about to start. No `where` in `args`: call it without one (Go: `""`). No request is made |
 | `webhook.verify` | `secret`, `tolerance_s`, `headers` (hand the names over exactly as written, in whatever case; do not tidy them), `payload` (text; its UTF-8 bytes are the raw body). `now_ms` is the receiver's clock. An error while making the `Webhook` is the answer of the call. No request is made |
 
 ## Writing the answer
@@ -203,7 +205,7 @@ Three ops have arguments of their own, and so have the two of [the test helper](
   otherwise.
 
 **The call failed:** the same line with `"ok": false` and `error` in place of `result` and `replayed`. `extra_keys` is then about the
-`problem`.
+`problem`, or the `ask` of a `details` error.
 
 ```json
 {
@@ -226,13 +228,33 @@ Three ops have arguments of their own, and so have the two of [the test helper](
 | `type` | When | Other fields |
 |---|---|---|
 | `api` | the API answered with an error | `status`, `code`, `problem` (written back like a result, or `null`), `request_id`, `retry_after_s` |
+| `details` | the ask was made but does not show the details that were sent ([below](#an-ask-with-details)) | `status`, `code`, `request_id`, `ask` (written back like a result) |
 | `network` | no HTTP answer | `url`, `reason` (`timeout`, `redirect`, or the platform's text) |
 | `config` | a bad option or argument, before any request | |
 | `webhook` | the signature check failed | `reason` |
 | `driver` | the driver could not do its work | |
 
-Every error has `message`: the error's text, as a user would see it; for `api` it is the `code`. **The API key must be nowhere in an
+Every error has `message`: the error's text, as a user would see it; for `api` and `details` it is the `code`. **The API key must be nowhere in an
 answer**, also not a part of a key that was refused. The runner looks for it.
+
+## An ask with details
+
+`details` show a person exactly what a yes starts. Three rules keep a yes from counting for anything else:
+
+- **Before the request:** `about`, `where`, `changes` and `checks` are refused with a `config` error when the API would change them. It takes
+  out characters nobody sees and spaces at the ends. `runs` is not looked at: the API stores it as sent or refuses it.
+- **After creating:** every line that came back must equal what was sent, letter for letter, without Unicode normalization. A line that was
+  not sent comes back as `null`, `false` or `0`; `replaces` may change its case; a line the SDK does not know is passed over. Anything
+  else, no details included, is a `details` error with the code `details_not_shown`.
+- **`approved_for`** is true only when `approved` is, the ask has no `changed`, and `runs` and `where` are exactly those of its `details`.
+
+Before a `details` error the SDK cancels the ask when it is still `pending`: three tries as always, whatever `max_tries` says, not told to
+`on_retry`, and at most 10 s in all. The error's `ask` is the ask after the cancel. When the cancel is too late (`409`), it is the ask in the
+problem, if that has the same ID. When the cancel fails in another way, it is the ask as it was made.
+An ask that is not the one that was sent (another title or other keys) stays an `api` error and is never canceled.
+
+The API takes out of a line: `\p{Cc}`, `\p{Cf}`, `\p{Zl}`, `\p{Zp}`, U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180F, U+2065, U+2800, U+3164,
+U+FFA0, U+FFF0 to U+FFF8, U+E0000 to U+E0FFF, and U+FE00 to U+FE0F unless a symbol (`\p{So}`) stands right before it.
 
 ## The test helper
 
@@ -379,6 +401,8 @@ An SDK that passes every case still needs tests of its own for these:
 | What | Why no case shows it |
 |---|---|
 | The last read of a wait ends after 10 s | It would take 10 s of real time. The cases check that it is one try |
+| The cancel of an ask with other details ends after 10 s | The same: it would take real time |
+| An empty `about`, `where`, `changes` or `checks` | It is refused where the language can tell it from one that was not given. Go cannot |
 | Certificates, and an unknown or wrong one | The mock is plain HTTP |
 | No proxy for `localhost`, `127.0.0.1` and `[::1]` | The runner tells the driver to use none |
 | An answer that is too large, or packed and broken | The mock sends small answers, never packed |

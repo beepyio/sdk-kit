@@ -1,0 +1,684 @@
+{
+  "id": "asks.create.other-details-cancel",
+  "title": "The cancel of an ask that shows other details is tried three times; when it fails, the error still names the ask",
+  "since": "1.1.0",
+  "ops": ["asks.create"],
+  "steps": [
+    {
+      "title": "tried again, also when the client makes one try only",
+      "client": { "max_tries": 1 },
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "details": null } }
+        },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "status": 503 }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.with-details",
+            "merge": {
+              "details": null,
+              "status": "cancelled",
+              "cancelled_at": "2026-12-03T04:21:08Z",
+              "cancelled_by": "sender",
+              "retry_after_s": null
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": {
+            "fixture": "ask.with-details",
+            "merge": {
+              "details": null,
+              "status": "cancelled",
+              "cancelled_at": "2026-12-03T04:21:08Z",
+              "cancelled_by": "sender",
+              "retry_after_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "no answer three times: the ask may still be open",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "details": null } }
+        },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 1, "max": 1.25 } },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "drop": true }
+        },
+        { "sleep_s": { "min": 2, "max": 2.5 } },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": { "drop": true }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": { "fixture": "ask.with-details", "merge": { "details": null } }
+        }
+      }
+    },
+    {
+      "title": "refused: the ask may still be open",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "details": null } }
+        },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 403,
+            "problem": {
+              "type": "https://api.beepy.io/problems/insufficient_scope",
+              "title": "The key may not do this.",
+              "status": 403,
+              "code": "insufficient_scope",
+              "request_id": "req_c2"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": { "fixture": "ask.with-details", "merge": { "details": null } }
+        }
+      }
+    },
+    {
+      "title": "too late: the ask as it ended, and its yes does not count",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "details": null } }
+        },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 409,
+            "problem": {
+              "type": "https://api.beepy.io/problems/ask_already_answered",
+              "title": "The ask is already answered.",
+              "status": 409,
+              "code": "ask_already_answered",
+              "request_id": "req_c1",
+              "ask": {
+                "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+                "post_id": "0193f0a9-2222-7aaa-8bbb-000000000002",
+                "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+                "kind": "deploy",
+                "title": "Ship v2.4.1 to production?",
+                "questions": [
+                  {
+                    "key": "confirm",
+                    "options": [
+                      { "key": "approve", "label": "Approve", "recommended": true },
+                      { "key": "deny", "label": "Deny" }
+                    ]
+                  }
+                ],
+                "tags": [],
+                "tone": "neutral",
+                "status": "answered",
+                "expires_at": "2026-12-03T05:21:07Z",
+                "answer": {
+                  "answers": { "confirm": { "options": ["approve"] } },
+                  "answered_by": {
+                    "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                    "first_name": "Dana",
+                    "last_name": "Wright"
+                  },
+                  "answered_at": "2026-12-03T04:22:40Z",
+                  "answered_as": "recipient",
+                  "source": "app"
+                },
+                "created_at": "2026-12-03T04:21:07Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": {
+            "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
+            "status": "answered",
+            "answer": {
+              "answers": { "confirm": { "options": ["approve"] } },
+              "answered_by": { "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001", "first_name": "Dana", "last_name": "Wright" },
+              "answered_at": "2026-12-03T04:22:40Z",
+              "answered_as": "recipient",
+              "source": "app"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "too late, but the answer names another ask",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "details": null } }
+        },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 409,
+            "problem": {
+              "type": "https://api.beepy.io/problems/ask_already_answered",
+              "title": "The ask is already answered.",
+              "status": 409,
+              "code": "ask_already_answered",
+              "request_id": "req_c1",
+              "ask": {
+                "id": "0193f0a9-1111-7aaa-8bbb-000000000099",
+                "post_id": "0193f0a9-2222-7aaa-8bbb-000000000002",
+                "channel_id": "0193f0a9-3333-7aaa-8bbb-000000000001",
+                "kind": "deploy",
+                "title": "Ship v2.4.1 to production?",
+                "questions": [
+                  {
+                    "key": "confirm",
+                    "options": [
+                      { "key": "approve", "label": "Approve", "recommended": true },
+                      { "key": "deny", "label": "Deny" }
+                    ]
+                  }
+                ],
+                "tags": [],
+                "tone": "neutral",
+                "status": "answered",
+                "expires_at": "2026-12-03T05:21:07Z",
+                "answer": {
+                  "answers": { "confirm": { "options": ["approve"] } },
+                  "answered_by": {
+                    "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001",
+                    "first_name": "Dana",
+                    "last_name": "Wright"
+                  },
+                  "answered_at": "2026-12-03T04:22:40Z",
+                  "answered_as": "recipient",
+                  "source": "app"
+                },
+                "created_at": "2026-12-03T04:21:07Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": { "fixture": "ask.with-details", "merge": { "details": null } }
+        }
+      }
+    },
+    {
+      "title": "the answer to the cancel is another ask",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "details": null } }
+        },
+        {
+          "request": { "method": "DELETE", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001" },
+          "respond": {
+            "status": 200,
+            "fixture": "ask.with-details",
+            "merge": { "details": null, "id": "0193f0a9-1111-7aaa-8bbb-000000000099", "status": "cancelled" }
+          }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": { "fixture": "ask.with-details", "merge": { "details": null } }
+        }
+      }
+    },
+    {
+      "title": "answered already: nothing to cancel, and its yes does not count",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.answered-with-details", "merge": { "details": null } }
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "details",
+          "status": 201,
+          "code": "details_not_shown",
+          "ask": { "fixture": "ask.answered-with-details", "merge": { "details": null } }
+        }
+      }
+    },
+    {
+      "title": "another ask than the one that was sent is never canceled",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details", "merge": { "title": "Order lunch?", "details": null } }
+        }
+      ],
+      "expect": { "ok": false, "error": { "type": "api", "status": 201, "code": "http_201", "problem": null } }
+    }
+  ]
+}

@@ -13,6 +13,10 @@
   "retry_after_s": 7,
   "surface": "asks",
   "scope": "workspace",
+  "platform": "cli",
+  "min_version": "1.4.0",
+  "latest_version": "1.6.2",
+  "store_url": "https://docs.beepy.io/cli",
   "ask": {
     "id": "0193f0a9-1111-7aaa-8bbb-000000000001",
     "post_id": "0193f0a9-2222-7aaa-8bbb-000000000002",

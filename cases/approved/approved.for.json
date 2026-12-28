@@ -1,0 +1,117 @@
+{
+  "id": "approved.for",
+  "title": "A yes counts for exactly the command and the place that the ask showed",
+  "since": "1.1.0",
+  "ops": ["approved_for"],
+  "steps": [
+    {
+      "title": "the same command in the same place",
+      "call": {
+        "op": "approved_for",
+        "args": {
+          "ask": { "fixture": "ask.answered-with-details" },
+          "runs": "./deploy.sh --env production",
+          "where": "api-prod · /srv/api"
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "the result of a wait that ended with Approve",
+      "call": {
+        "op": "approved_for",
+        "args": {
+          "result": { "ask": { "fixture": "ask.answered-with-details" }, "end": "answered" },
+          "runs": "./deploy.sh --env production",
+          "where": "api-prod · /srv/api"
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "no place on both sides",
+      "call": {
+        "op": "approved_for",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered-with-details",
+            "merge": {
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "about": null,
+                "where": null,
+                "changes": "2 tables",
+                "checks": null,
+                "permanent": false,
+                "tied": true,
+                "hidden_parts": 0,
+                "replaces": null
+              }
+            }
+          },
+          "runs": "./deploy.sh --env production"
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "another question and option",
+      "call": {
+        "op": "approved_for",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered-with-details",
+            "merge": {
+              "answer": {
+                "answers": { "confirm": { "options": ["deny"] }, "ship": { "options": ["go"] } },
+                "answered_by": { "user_id": "0193f0a9-6666-7aaa-8bbb-000000000001", "first_name": "Dana", "last_name": "Wright" },
+                "answered_at": "2026-12-03T04:22:40Z",
+                "answered_as": "recipient",
+                "source": "app"
+              }
+            }
+          },
+          "runs": "./deploy.sh --env production",
+          "where": "api-prod · /srv/api",
+          "question": "ship",
+          "option": "go"
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "a command of several lines, with a tab and a line break at its end",
+      "call": {
+        "op": "approved_for",
+        "args": {
+          "ask": {
+            "fixture": "ask.answered-with-details",
+            "merge": {
+              "details": {
+                "runs": "set -e\n\tmake deploy\n",
+                "runs_kind": "command",
+                "about": null,
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "checks": null,
+                "permanent": false,
+                "tied": true,
+                "hidden_parts": 0,
+                "replaces": null
+              }
+            }
+          },
+          "runs": "set -e\n\tmake deploy\n",
+          "where": "api-prod · /srv/api"
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    }
+  ]
+}

@@ -8,8 +8,12 @@ import { loadKit } from "./lib/kit.mjs";
 
 const { document } = loadKit().contract;
 const RESERVED = ["extra", "replayed"];
+const { version: NOW } = document.info;
+/** Higher than any version the contract will have soon, so that a new copy of it changes nothing here. */
+const NEXT = "99.0.0";
+const exactly = (text) => text.replaceAll(".", "\\.");
 
-const compared = (change, version = "1.1.0") => {
+const compared = (change, version = NEXT) => {
   const newer = structuredClone(document);
   newer.info.version = version;
   change(newer, newer.components.schemas);
@@ -27,7 +31,7 @@ test("new texts are no change of the API, but raise the version", () => {
   const change = (d, s) => (s.Post.description = "Another text.");
   const { breaking, added } = compared(change);
   assert.deepEqual([breaking, all(added)], [[], []]);
-  assert.match(compared(change, document.info.version).breaking.join(), /info\.version: is 1\.0\.0 after 1\.0\.0/);
+  assert.match(compared(change, NOW).breaking.join(), new RegExp(`info\\.version: is ${exactly(NOW)} after ${exactly(NOW)}`));
 });
 
 for (const [what, change, kind, says] of [
@@ -73,5 +77,5 @@ for (const [what, change, says] of [
 
 test("the report lists both, as Markdown", () => {
   const text = reportOf(compared((d, s) => { delete s.Post.properties.text; s.Post.properties.mood = {}; }));
-  assert.match(text, /^Contract 1\.0\.0 → 1\.1\.0\n\n\*\*Not an addition\*\*\n\n- `Post: the field text is gone`\n\n\*\*New fields\*\*\n\n- `Post\.mood`$/);
+  assert.equal(text, `Contract ${NOW} → ${NEXT}\n\n**Not an addition**\n\n- \`Post: the field text is gone\`\n\n**New fields**\n\n- \`Post.mood\``);
 });

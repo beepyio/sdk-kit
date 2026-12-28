@@ -13,6 +13,13 @@ export class ApiError extends Error {
     Object.assign(this, { status, code, problem, retryAfterS: secondsOf(headers) ?? problem?.retry_after_s ?? null });
   }
 }
+/** The ask was made and does not show what was sent. */
+export class DetailsError extends Error {
+  constructor({ status, headers }, ask) {
+    super("details_not_shown");
+    Object.assign(this, { status, requestId: headers.get("x-request-id"), ask });
+  }
+}
 export class NetworkError extends Error {
   constructor(reason, url) {
     super(reason);
@@ -20,6 +27,7 @@ export class NetworkError extends Error {
   }
 }
 export class WebhookError extends Error {}
+export class ConfigError extends Error {}
 export class DriverError extends Error {}
 /** A line of the user's test on the fake is wrong or missing; none of the SDK's errors. */
 export class Mistake extends Error {}
@@ -89,6 +97,55 @@ function isThisAsk(ask, sent) {
   return (isSameTitle || has("only the keys are compared")) && (areSameKeys || has("only the title is compared"));
 }
 
+/** What the API gives back for a line of the details that was not sent. */
+export const NOT_SENT = {
+  runs_kind: null, about: null, where: null, changes: null, checks: null, permanent: false, tied: false, hidden_parts: 0, replaces: null,
+};
+
+/** True when the ask shows exactly the details that were sent. */
+function showsDetails({ details: shown = null }, { details: sent = null }) {
+  if (has("the details are not compared")) return true;
+  if (sent === null) return !has("details nobody sent are a difference") || shown === null;
+  if (shown === null) return has("an ask that shows no details will do");
+  const names = has("only runs and where are compared") ? ["runs", "where"] : Object.keys({ runs: "", ...NOT_SENT, ...sent });
+  if (has("an unknown line is a difference")) names.push(...Object.keys(shown));
+  const read = (details, name) => {
+    const value = details[name] ?? (has("a line that was not sent must be missing") ? null : (NOT_SENT[name] ?? null));
+    if (typeof value !== "string") return value;
+    if (name === "replaces" && !has("the replaced ask is compared letter by letter")) return value.toLowerCase();
+    if (has("details are trimmed")) return value.trim();
+    if (has("details are compared in lower case")) return value.toLowerCase();
+    return has("details are compared as Unicode sees them") ? value.normalize("NFC") : value;
+  };
+  const isCut = (name) => has("a start of the command is enough") && name === "runs" && sent.runs.startsWith(shown.runs);
+  const isLost = (name) => has("a line that is missing is no difference") && (shown[name] ?? null) === null;
+  const isAdded = (name) => has("a line that was added is no difference") && sent[name] === undefined;
+  return names.every((name) => read(sent, name) === read(shown, name) || isCut(name) || isLost(name) || isAdded(name));
+}
+
+/** What the API takes out of a line: characters nobody sees, and spaces at its ends. */
+const HIDDEN = [
+  /^ | $/u,
+  /\p{Cc}/u,
+  /\p{Cf}/u,
+  /\p{Zl}|\p{Zp}/u,
+  /[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u2800\u3164\uffa0\ufff0-\ufff8]/u,
+  /[\u{e0000}-\u{e0fff}]/u,
+  /(?<!\p{So})[\ufe00-\ufe0f]/u,
+];
+const UNSEEN = ["spaces at the ends", "controls", "format characters", "line separators", "blank letters", "the characters above U+E0000", "variation selectors"];
+
+/** Refuses a line that the API would change. */
+function checkLines({ details }) {
+  const names = ["about", "where", "changes", "checks"].filter((name) => !has(`the line ${name} is not checked`));
+  if (has("runs is checked like a line")) names.push("runs");
+  const looked = HIDDEN.filter((_, i) => !has(`${UNSEEN[i]} are passed over`));
+  if (has("every variation selector is refused")) looked.push(/[\ufe00-\ufe0f]/u);
+  for (const name of names) {
+    if (looked.some((pattern) => pattern.test(details?.[name] ?? "x"))) throw new ConfigError(`details.${name} holds a character that Beepy takes out`);
+  }
+}
+
 /** The decoded secret of a webhook. */
 export function secretOf(text) {
   const plain = text.trim().replace(/^whsec_/, "");
@@ -144,14 +201,14 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
     return error.status >= 500 && error.code !== "feature_paused";
   };
 
-  async function send(request, tries = client.max_tries ?? 3) {
+  async function send(request, tries = client.max_tries ?? 3, heard = retries) {
     for (let n = 1; ; n += 1) {
       try {
         return checked(await once(request));
       } catch (error) {
         const waitS = error.retryAfterS ?? (n === 1 ? 1 : 2);
         if (n >= tries || !isWorthAnotherTry(error) || waitS > LONGEST_WAIT_S) throw error;
-        retries.push({ ...told(error), wait_s: waitS, next_try: n + 1 });
+        heard.push({ ...told(error), wait_s: waitS, next_try: n + 1 });
         await clock.sleep(Math.max(0, waitS));
       }
     }
@@ -180,9 +237,31 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
   }
 
   async function createAsk(body, ownKey) {
-    const made = await write("/v1/asks", body, ownKey);
-    if (!isThisAsk(made.result, body) && !has("any object is a written one")) throw unreadable(made);
+    checkLines(body);
+    const sent = has("a line is forgotten") && body.details ? { ...body, details: { ...body.details, replaces: undefined } } : body;
+    const made = await write("/v1/asks", sent, ownKey);
+    if (!isThisAsk(made.result, body) && !has("any object is a written one")) {
+      if (has("another ask is canceled")) await takeBack(made.result);
+      throw unreadable(made);
+    }
+    if (!showsDetails(made.result, body)) throw new DetailsError(made, await takeBack(made.result));
     return made;
+  }
+
+  /** Cancels an ask nobody may say yes to, and returns it as it is then. */
+  async function takeBack(ask) {
+    if (has("an ask with other details stays open")) return ask;
+    if (ask.status !== "pending" && !has("an ask that has ended is canceled")) return ask;
+    try {
+      const heard = has("on_retry hears of the cancel") ? retries : [];
+      const canceled = await cancelAsk(ask.id, { tries: has("the cancel has the client's tries") ? undefined : 3, heard });
+      return has("the error has the ask as it was made") ? ask : canceled;
+    } catch (error) {
+      if (has("a cancel that fails is the error")) throw error;
+      const ended = error.problem?.ask;
+      if (has("the ask of a late cancel is not read") || ended === undefined) return ask;
+      return ended.id === ask.id || has("a late cancel may name any ask") ? ended : ask;
+    }
   }
 
   function sameAsk(answer, askId) {
@@ -195,9 +274,9 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
 
   const getAsk = async (askId, tries) => sameAsk(await send({ method: "GET", path: `/v1/asks/${askId}` }, tries), askId);
 
-  async function cancelAsk(askId) {
+  async function cancelAsk(askId, { tries, heard } = {}) {
     try {
-      return sameAsk(await send({ method: "DELETE", path: `/v1/asks/${askId}` }), askId);
+      return sameAsk(await send({ method: "DELETE", path: `/v1/asks/${askId}` }, tries, heard), askId);
     } catch (error) {
       if (error.problem?.ask && error.problem.ask.id !== askId && has("the ask in a problem is compared")) throw unreadable({ status: error.status, headers: new Headers() });
       throw error;
@@ -247,6 +326,31 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
     return isAnswered && options?.length === 1 && options[0] === option;
   }
 
+  function approvedFor({ runs, where = null, ...asked }) {
+    if (has("approvedFor is never true") || (has("approvedFor takes the ask only") && asked.result !== undefined)) return false;
+    if (has("approvedFor takes one line only") && runs.includes("\n")) return false;
+    if (!approved(has("approvedFor asks for the usual question") ? { ask: asked.ask, result: asked.result } : asked) && !has("approvedFor does not look at the answer")) return false;
+    const { details, changed = null } = asked.result === undefined ? asked.ask : asked.result.ask;
+    if (changed !== null && !has("a changed ask is as good")) return false;
+    const shown = details ?? null;
+    if (shown === null) return has("an ask without details is enough") || (has("nothing is equal to nothing") && runs === "");
+    if (runs === "" && !has("nothing is equal to nothing")) return false;
+    const read = (text) => {
+      if (text === null) return null;
+      if (has("approvedFor trims")) return text.trim();
+      if (has("approvedFor compares in lower case")) return text.toLowerCase();
+      if (has("approvedFor passes over what nobody sees")) return text.replace(/\p{Cf}/gu, "");
+      if (has("approvedFor cuts at the first line")) return text.split("\n")[0];
+      return has("approvedFor compares as Unicode sees it") ? text.normalize("NFC") : text;
+    };
+    const isPlace =
+      has("approvedFor does not look at the place") ||
+      (where === null && has("a place only the ask names is passed over")) ||
+      ((shown.where ?? null) === null && has("a place only the caller names is passed over")) ||
+      ((where !== null || !has("approvedFor needs a place")) && read(where) === read(shown.where ?? null));
+    return isPlace && (read(runs) === read(shown.runs) || has("approvedFor does not look at the command"));
+  }
+
   const get = async (path) => ({ result: read(await send({ method: "GET", path })) });
   const run = (key) => `/v1/runs/${encodeURIComponent(key)}`;
   return {
@@ -274,6 +378,7 @@ export function sdk({ base_url: baseUrl, client, clock, retries, fetch = globalT
     "runs.end": (a) => write(`${run(a.run)}/end`, a.body, a.idempotency_key),
     request: async (a) => ({ result: { json: decode((await send({ method: a.method, path: a.path, body: a.json, key: a.idempotency_key })).text) } }),
     approved: async (a) => ({ result: approved(a) }),
+    approved_for: async (a) => ({ result: approvedFor(a) }),
     "webhook.verify": async (a) => ({ result: verified(a, clock.nowMs) }),
   };
 }
@@ -288,6 +393,11 @@ export function told(error) {
     const { message, status, code, problem, retryAfterS } = error;
     return { type: "api", message, status, code, problem, retry_after_s: retryAfterS };
   }
+  if (error instanceof DetailsError) {
+    const { message, status, requestId, ask } = error;
+    return { type: "details", message, status, code: message, request_id: requestId, ask };
+  }
+  if (error instanceof ConfigError) return { type: "config", message: error.message };
   if (error instanceof NetworkError) return { type: "network", message: error.message, url: error.url, reason: error.message };
   if (error instanceof WebhookError) return { type: "webhook", message: error.message, reason: error.message };
   if (error instanceof Mistake) return { type: "mistake", message: error.message };

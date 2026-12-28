@@ -4,7 +4,9 @@
 import { filled, lostRef } from "../checks/lib/refs.mjs";
 import { isSeconds, secondsText } from "../mock/server.mjs";
 
-const ERROR_TYPES = ["api", "network", "config", "webhook"];
+const ERROR_TYPES = ["api", "details", "network", "config", "webhook"];
+/** The errors that carry an object of the API; their message is their code. */
+const API_TYPES = ["api", "details"];
 /** A wrong or missing line in a test on the fake. */
 const MISTAKE = "mistake";
 /** A part of a key this long in an answer is a leak; a shorter one may be any word. */
@@ -99,7 +101,7 @@ function errorDifferences(got, want, fixtures, spell) {
   if (isMistake) return mistakeDifferences(got, want, spell);
   const found = Object.keys(want).flatMap((name) => differences(got[name], want[name], fixtures, `error.${name}`));
   if (typeof got.message !== "string" || got.message === "") found.push("the error has no message");
-  else if (got.type === "api" && got.message !== got.code) found.push(`the message is ${show(got.message)}, not the code ${show(got.code)}`);
+  else if (API_TYPES.includes(got.type) && got.message !== got.code) found.push(`the message is ${show(got.message)}, not the code ${show(got.code)}`);
   return found;
 }
 
@@ -132,7 +134,7 @@ function lineDifferences(outcome, line, want, fixtures, spell) {
   if (!outcome.ok) {
     const wrong = errorDifferences(outcome.error, want.error, fixtures, spell);
     const isExpected = !want.ok && outcome.error?.type === want.error.type;
-    return isExpected && want.error.type === "api" ? [...wrong, ...extraKeyDifferences(outcome.extra_keys, [])] : wrong;
+    return isExpected && API_TYPES.includes(want.error.type) ? [...wrong, ...extraKeyDifferences(outcome.extra_keys, [])] : wrong;
   }
   if (!want.ok) return [`it returned ${show(outcome.result)} instead of failing with ${show(want.error)}`];
   const found = [];

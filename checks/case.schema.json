@@ -390,7 +390,7 @@
       "properties": {
         "ok": { "const": false },
         "error": { "$ref": "#/$defs/error" },
-        "extra_keys": { "description": "As in expect_ok, for the problem.", "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "extra_keys": { "description": "As in expect_ok, for the problem, or the ask of a details error.", "type": "array", "uniqueItems": true, "items": { "type": "string" } },
         "retries": { "$ref": "#/$defs/retries" }
       }
     },
@@ -408,6 +408,18 @@
             "problem": { "type": ["object", "null"] },
             "request_id": { "type": ["string", "null"] },
             "retry_after_s": { "type": ["integer", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "status", "code", "ask"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "details" },
+            "status": { "type": "integer" },
+            "code": { "enum": ["details_not_shown"] },
+            "request_id": { "type": ["string", "null"] },
+            "ask": { "description": "The ask after the cancel, as a result is written.", "type": "object" }
           }
         },
         {
