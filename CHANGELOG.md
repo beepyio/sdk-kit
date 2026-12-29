@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/beepyio/sdk-kit/compare/v1.0.1...v1.1.0) (2026-12-29)
+
+
+### Features
+
+* add cases for the details of an ask ([#7](https://github.com/beepyio/sdk-kit/issues/7)) ([62f4091](https://github.com/beepyio/sdk-kit/commit/62f409197c9602e595a7bec7e7c36fa949f1d4f9))
+
 ## [1.0.1](https://github.com/beepyio/sdk-kit/compare/v1.0.0...v1.0.1) (2026-12-23)
 
 
