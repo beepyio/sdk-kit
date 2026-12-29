@@ -7,6 +7,23 @@
   "kind": "deploy",
   "title": "Ship v2.4.1 to production?",
   "text": "All checks passed.",
+  "details": {
+    "runs": "./deploy.sh --env production --token …",
+    "runs_kind": "command",
+    "about": "Release v2.4.1",
+    "where": "api-prod · /srv/api",
+    "changes": "2 tables",
+    "checks": "14 passed",
+    "permanent": true,
+    "tied": true,
+    "hidden_parts": 1,
+    "replaces": "0193f0a9-1111-7aaa-8bbb-000000000002"
+  },
+  "changed": {
+    "at": "2026-12-03T04:25:00Z",
+    "now": "./deploy.sh --env production --force",
+    "ask_id": "0193f0a9-1111-7aaa-8bbb-000000000003"
+  },
   "questions": [
     {
       "key": "confirm",

@@ -1,0 +1,480 @@
+{
+  "id": "asks.create.details-line",
+  "title": "A line of the details that Beepy would change is refused before any request",
+  "since": "1.1.0",
+  "ops": ["asks.create", "asks.create_and_wait"],
+  "steps": [
+    {
+      "title": "where with a line break at its end",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api\n",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "changes with a space at its start",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": " 2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "checks with a space at its end",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "checks": "14 passed "
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "about with a line break in it",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "about": "Release v2.4.1\nand v2.4.2"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "checks with a tab",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "checks": "14\tpassed"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "changes with a control character above ASCII",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2\u0085tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "about with a right-to-left mark",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "about": "Release \u202e1.4.2v"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "where with a zero-width space",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-\u200bprod",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "changes with a soft hyphen",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 ta\u00adbles",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "checks with a line separator",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "checks": "14 passed\u20282 failed"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "about with a letter that is blank",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "about": "Release\u3164v2.4.1"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "where with a blank Braille pattern",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api\u2800prod",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "changes with a joiner nobody sees",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2\u034f tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "checks with a variation selector of the second block",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "checks": "14 passed\udb40\udd00"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "about with a variation selector after a letter",
+      "call": {
+        "op": "asks.create",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true,
+              "about": "Release\ufe0f v2.4.1"
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    },
+    {
+      "title": "create and wait: where with a line break at its end",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api\n",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [],
+      "expect": { "ok": false, "error": { "type": "config" } }
+    }
+  ]
+}

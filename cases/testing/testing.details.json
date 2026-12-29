@@ -1,0 +1,85 @@
+{
+  "id": "testing.details",
+  "title": "The fake shows the details that were sent, so a test can check what a yes is for",
+  "since": "1.1.0",
+  "ops": ["approved_for", "asks.create_and_wait", "testing.fake"],
+  "call": {
+    "op": "testing.fake",
+    "args": {
+      "steps": [
+        { "script": "approve" },
+        {
+          "op": "asks.create_and_wait",
+          "args": {
+            "body": {
+              "title": "Ship v2.4.1?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve" },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": { "runs": "./deploy.sh --env production", "where": "api-prod · /srv/api" }
+            }
+          },
+          "expect": {
+            "ok": true,
+            "result": {
+              "end": "answered",
+              "ask": {
+                "status": "answered",
+                "details": {
+                  "runs": "./deploy.sh --env production",
+                  "runs_kind": null,
+                  "about": null,
+                  "where": "api-prod · /srv/api",
+                  "changes": null,
+                  "checks": null,
+                  "permanent": false,
+                  "tied": false,
+                  "hidden_parts": 0,
+                  "replaces": null
+                }
+              }
+            },
+            "replayed": false
+          }
+        },
+        {
+          "op": "approved_for",
+          "args": { "result": { "result_of": 2 }, "runs": "./deploy.sh --env production", "where": "api-prod · /srv/api" },
+          "expect": { "ok": true, "result": true }
+        },
+        {
+          "op": "approved_for",
+          "args": { "result": { "result_of": 2 }, "runs": "./deploy.sh --env staging", "where": "api-prod · /srv/api" },
+          "expect": { "ok": true, "result": false }
+        },
+        {
+          "read": "sent_asks",
+          "expect": {
+            "ok": true,
+            "result": [
+              {
+                "title": "Ship v2.4.1?",
+                "questions": [
+                  {
+                    "key": "confirm",
+                    "options": [
+                      { "key": "approve", "label": "Approve" },
+                      { "key": "deny", "label": "Deny" }
+                    ]
+                  }
+                ],
+                "details": { "runs": "./deploy.sh --env production", "where": "api-prod · /srv/api" }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

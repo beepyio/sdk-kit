@@ -3,7 +3,7 @@
 // The test helper of the small SDK in fake-sdk.mjs: the same client, with a network and a clock that are not real. It
 // shows that the cases of the helper can be kept, and with one fault at a time that they catch it.
 import { randomUUID } from "node:crypto";
-import { has, Mistake, NetworkError, sdk, secretOf, signatureOf } from "./fake-sdk.mjs";
+import { has, Mistake, NetworkError, NOT_SENT, sdk, secretOf, signatureOf } from "./fake-sdk.mjs";
 
 const TIME = "2026-01-01T00:00:00Z";
 const ASK_LINES = "approve(), deny(), answer(...), expire() or no_answer()";
@@ -174,7 +174,9 @@ export class FakeBeepy {
   #ask(method, id, json) {
     if (id === undefined && method === "POST") {
       const sent = has("what was sent does not come back") ? { questions: json.questions } : json;
-      const ask = { ...sent, id: this.#newId(), created_at: TIME };
+      const { details } = sent;
+      const shown = details && { ...(has("the fake shows only the lines that were sent") ? {} : NOT_SENT), ...details };
+      const ask = { ...sent, details: has("the fake does not know the details") ? undefined : shown, id: this.#newId(), created_at: TIME };
       this.#asks.set(ask.id, { ask, line: this.#lines.shift() ?? null, isCancelled: false });
       return answerWith(201, has("a new ask is answered at once") ? this.#read(ask.id) : { ...ask, status: "pending" });
     }

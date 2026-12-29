@@ -148,6 +148,21 @@
         ]
       },
       {
+        "type": "details",
+        "meaning": "the ask was made but does not show the details that were sent, so the SDK has canceled it; the message is the code. In TypeScript, Python and PHP it is an API error too",
+        "ts": "BeepyDetailsError",
+        "python": "BeepyDetailsError",
+        "php": "Beepy\\Exception\\DetailsException",
+        "go": "*beepy.DetailsError",
+        "rust": "Error::Details(DetailsError)",
+        "fields": [
+          { "name": "status", "type": "integer", "optional": false, "go": "Status", "note": "the HTTP status of the answer that made the ask" },
+          { "name": "code", "type": "string", "optional": false, "php": "errorCode", "go": "Code", "values": ["details_not_shown"] },
+          { "name": "request_id", "type": "string", "optional": true, "ts": "requestId", "go": "RequestID" },
+          { "name": "ask", "type": "Ask", "optional": false, "go": "Ask", "note": "the ask after the cancel; still pending when the cancel failed" }
+        ]
+      },
+      {
         "type": "network",
         "meaning": "no HTTP answer",
         "ts": "BeepyNetworkError",
@@ -481,7 +496,8 @@
     {
       "op": "asks.create",
       "operations": [
-        { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" }
+        { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" },
+        { "operationId": "cancelAsk", "method": "DELETE", "path": "/v1/asks/{ask_id}" }
       ],
       "arguments": [
         {
@@ -494,6 +510,7 @@
             "text",
             "priority",
             "kind",
+            "details",
             "expires_in",
             "ref",
             "metadata",
@@ -622,6 +639,7 @@
       "op": "asks.create_and_wait",
       "operations": [
         { "operationId": "createAsk", "method": "POST", "path": "/v1/asks" },
+        { "operationId": "cancelAsk", "method": "DELETE", "path": "/v1/asks/{ask_id}" },
         { "operationId": "waitForAsk", "method": "GET", "path": "/v1/asks/{ask_id}/wait" },
         { "operationId": "getAsk", "method": "GET", "path": "/v1/asks/{ask_id}" }
       ],
@@ -636,6 +654,7 @@
             "text",
             "priority",
             "kind",
+            "details",
             "expires_in",
             "ref",
             "metadata",
@@ -853,6 +872,27 @@
         "php": { "access": ["approved"], "signature": "$ask->approved() · $result->approved()", "with_arguments": "approved(question: 'ship', option: 'go')" },
         "go": { "access": ["Approved"], "signature": "ask.Approved() · result.Approved()", "with_arguments": "ApprovedWith(\"ship\", \"go\")" },
         "rust": { "access": ["approved"], "signature": "ask.approved() · result.approved()", "with_arguments": "approved_with(\"ship\", \"go\")" }
+      }
+    },
+    {
+      "op": "approved_for",
+      "operations": [],
+      "on": ["Ask", "WaitResult"],
+      "arguments": [
+        { "name": "runs", "in": "call", "type": "string", "required": true },
+        { "name": "where", "in": "call", "type": "string", "required": false, "default": null },
+        { "name": "question", "in": "call", "type": "string", "required": false, "default": "confirm" },
+        { "name": "option", "in": "call", "type": "string", "required": false, "default": "approve" }
+      ],
+      "options": [],
+      "note": "true only when approved is, and the ask showed exactly these runs and where. In Go an empty where is none",
+      "returns": { "type": "boolean" },
+      "names": {
+        "ts": { "access": ["approvedFor"], "signature": "approvedFor(x, { runs, where }, o)" },
+        "python": { "access": ["approved_for"], "signature": "ask.approved_for(runs, where=None) · result.approved_for(runs, where=None)", "with_arguments": "approved_for(runs, where=None, question=\"ship\", option=\"go\")" },
+        "php": { "access": ["approvedFor"], "signature": "$ask->approvedFor($runs, $where) · $result->approvedFor($runs, $where)", "with_arguments": "approvedFor($runs, $where, question: 'ship', option: 'go')" },
+        "go": { "access": ["ApprovedFor"], "signature": "ask.ApprovedFor(runs, where) · result.ApprovedFor(runs, where)", "with_arguments": "ApprovedForWith(runs, where, \"ship\", \"go\")" },
+        "rust": { "access": ["approved_for"], "signature": "ask.approved_for(runs, Option<&str>) · result.approved_for(runs, Option<&str>)", "with_arguments": "approved_for_with(runs, Option<&str>, \"ship\", \"go\")" }
       }
     },
     {

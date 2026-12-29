@@ -1,6 +1,38 @@
 {
+  "approved.for": {
+    "kind": "not_built",
+    "what": "This release has no approvedFor."
+  },
+  "approved.for-other": {
+    "kind": "not_built",
+    "what": "This release has no approvedFor."
+  },
+  "asks.create-and-wait.details": {
+    "kind": "not_built",
+    "what": "This release has no approvedFor."
+  },
+  "asks.create-and-wait.other-details": {
+    "kind": "behaves_differently",
+    "what": "This release does not compare the details that come back."
+  },
+  "asks.create.details-line": {
+    "kind": "behaves_differently",
+    "what": "This release sends a line that Beepy would change."
+  },
+  "asks.create.other-details": {
+    "kind": "behaves_differently",
+    "what": "This release does not compare the details that come back."
+  },
+  "asks.create.other-details-cancel": {
+    "kind": "behaves_differently",
+    "what": "This release does not compare the details that come back."
+  },
   "config.time-limit-zero": {
     "kind": "behaves_differently",
     "what": "The client's time limit of 0 is refused, but a wait with a limit of 0 reads the ask once. It did so in 0.1.x, and code may use it."
+  },
+  "testing.details": {
+    "kind": "not_built",
+    "what": "This release has no approvedFor."
   }
 }

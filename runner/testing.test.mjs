@@ -15,8 +15,9 @@ const CAUGHT = {
   "a new fake lists old requests": {
     "testing.approve": "1.4 1.5 1.6 2.8",
     "testing.deny": "1.4",
-    "testing.fail-after-answer": "1.6 2.8",
+    "testing.details": "1.5",
     "testing.fail": "1.3 2.3 2.4 2.5 3.5",
+    "testing.fail-after-answer": "1.6 2.8",
     "testing.no-answer": "1.4",
     "testing.no-network": "1.4 1.5 1.6",
     "testing.nothing-sent": "1.2 1.3 1.4 2.4",
@@ -27,6 +28,7 @@ const CAUGHT = {
   "deny approves": { "testing.deny": "1.2 1.3", "testing.fail-after-answer": "2.6", "testing.order": "1.8 1.10", "testing.wrong-script": "5.2" },
   "approve denies": {
     "testing.approve": "1.2 1.3 2.4 2.5 2.6 2.7",
+    "testing.details": "1.3",
     "testing.fail-after-answer": "1.3 1.4",
     "testing.order": "1.9 2.3 3.4",
     "testing.second-ask": "1.2 2.4",
@@ -44,8 +46,9 @@ const CAUGHT = {
   "a list shows the title only": {
     "testing.approve": "1.5",
     "testing.deny": "1.4",
-    "testing.fail-after-answer": "2.8",
+    "testing.details": "1.5",
     "testing.fail": "2.4",
+    "testing.fail-after-answer": "2.8",
     "testing.no-answer": "1.4",
     "testing.no-network": "1.6",
     "testing.posts-and-runs": "1.7",
@@ -102,6 +105,7 @@ const CAUGHT = {
     "testing.answer": "1.2 1.3 1.4 1.5 2.2 2.3",
     "testing.approve": "1.2 1.3 2.2 2.3 2.4 2.5 2.6 2.7",
     "testing.deny": "1.2 1.3",
+    "testing.details": "1.2 1.3 1.4",
     "testing.expire": "1.2 1.3",
     "testing.fail-after-answer": "1.3 1.4 2.3 2.4 2.6 3.1 3.3",
     "testing.no-answer": "1.2 1.3 2.2 2.3 2.4 2.5 2.6",
@@ -144,6 +148,8 @@ const CAUGHT = {
   "nobody has answered the ask": { "testing.approve": "1.2" },
   "an answer need not fit the ask": { "testing.wrong-script": "1.2 1.3 2.2 2.3 3.2 4.2 5.2" },
   "no question takes a text": { "testing.answer": "1.2 1.3 1.4 1.5 2.2 2.3" },
+  "the fake shows only the lines that were sent": { "testing.details": "1.2" },
+  "the fake does not know the details": { "testing.details": "1.2 1.3 1.4" },
   "a bad secret is taken": { "testing.signed-event": "2 3 5 6 7" },
   "every event has the same ID": { "testing.signed-event": "4" },
   "an event is signed for another time": { "testing.signed-event": "2 3 5" },
@@ -200,6 +206,6 @@ test("every line that expects something is reached by a fault", () => {
       return call.args.steps.flatMap((line, j) => (line.expect === undefined ? [] : [`${data.id} ${i + 1}.${j + 1}`]));
     }),
   );
-  assert.equal(cases.length, 16);
+  assert.equal(cases.length, 17);
   assert.deepEqual(all.filter((place) => !reached.has(place)), []);
 });

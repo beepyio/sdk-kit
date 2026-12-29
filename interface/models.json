@@ -50,7 +50,7 @@
       "map<any>": "serde_json::Map",
       "list_of_values": "#[non_exhaustive] enum with Unknown(String) and as_str() for the lists below, else String",
       "extra": "extra: serde_json::Map<String, Value>",
-      "field_renames": { "type": "type_", "ref": "ref_" }
+      "field_renames": { "type": "type_", "ref": "ref_", "where": "where_" }
     }
   },
   "returned": [
@@ -180,6 +180,8 @@
         { "name": "kind", "type": "string", "optional": false, "go": "Kind", "rust": "kind" },
         { "name": "title", "type": "string", "optional": false, "go": "Title", "rust": "title" },
         { "name": "text", "type": "string", "optional": true, "go": "Text", "rust": "text" },
+        { "name": "details", "type": "AskDetails", "optional": true, "go": "Details", "rust": "details" },
+        { "name": "changed", "type": "AskChange", "optional": true, "go": "Changed", "rust": "changed" },
         { "name": "questions", "type": "AskQuestion[]", "optional": false, "go": "Questions", "rust": "questions" },
         { "name": "ref", "type": "string", "optional": true, "go": "Ref", "rust": "ref_" },
         { "name": "metadata", "type": "map<any>", "optional": true, "go": "Metadata", "rust": "metadata" },
@@ -195,6 +197,31 @@
         { "name": "escalation", "type": "AskEscalation", "optional": true, "go": "Escalation", "rust": "escalation" },
         { "name": "created_at", "type": "string", "optional": false, "go": "CreatedAt", "rust": "created_at" },
         { "name": "retry_after_s", "type": "integer", "optional": true, "go": "RetryAfterS", "rust": "retry_after_s" }
+      ]
+    },
+    {
+      "name": "AskDetails",
+      "contract": "AskDetails",
+      "fields": [
+        { "name": "runs", "type": "string", "optional": false, "go": "Runs", "rust": "runs" },
+        { "name": "runs_kind", "type": "string", "optional": true, "go": "RunsKind", "rust": "runs_kind" },
+        { "name": "about", "type": "string", "optional": true, "go": "About", "rust": "about" },
+        { "name": "where", "type": "string", "optional": true, "go": "Where", "rust": "where_" },
+        { "name": "changes", "type": "string", "optional": true, "go": "Changes", "rust": "changes" },
+        { "name": "checks", "type": "string", "optional": true, "go": "Checks", "rust": "checks" },
+        { "name": "permanent", "type": "boolean", "optional": false, "go": "Permanent", "rust": "permanent" },
+        { "name": "tied", "type": "boolean", "optional": false, "go": "Tied", "rust": "tied" },
+        { "name": "hidden_parts", "type": "integer", "optional": false, "go": "HiddenParts", "rust": "hidden_parts" },
+        { "name": "replaces", "type": "string", "optional": true, "go": "Replaces", "rust": "replaces" }
+      ]
+    },
+    {
+      "name": "AskChange",
+      "contract": "AskChange",
+      "fields": [
+        { "name": "at", "type": "string", "optional": false, "go": "At", "rust": "at" },
+        { "name": "now", "type": "string", "optional": true, "go": "Now", "rust": "now" },
+        { "name": "ask_id", "type": "string", "optional": false, "go": "AskID", "rust": "ask_id" }
       ]
     },
     {
@@ -412,7 +439,11 @@
         { "name": "retry_after_s", "type": "integer", "optional": true, "go": "RetryAfterS", "rust": "retry_after_s" },
         { "name": "surface", "type": "string", "optional": true, "go": "Surface", "rust": "surface" },
         { "name": "scope", "type": "string", "optional": true, "go": "Scope", "rust": "scope" },
-        { "name": "ask", "type": "Ask", "optional": true, "go": "Ask", "rust": "ask" }
+        { "name": "ask", "type": "Ask", "optional": true, "go": "Ask", "rust": "ask" },
+        { "name": "platform", "type": "string", "optional": true, "go": "Platform", "rust": "platform" },
+        { "name": "min_version", "type": "string", "optional": true, "go": "MinVersion", "rust": "min_version" },
+        { "name": "latest_version", "type": "string", "optional": true, "go": "LatestVersion", "rust": "latest_version" },
+        { "name": "store_url", "type": "string", "optional": true, "go": "StoreURL", "rust": "store_url" }
       ]
     },
     {
@@ -480,6 +511,7 @@
           { "name": "text", "type": "string", "required": false, "go": "Text", "rust": "text" },
           { "name": "priority", "type": "Priority", "required": false, "go": "Priority", "rust": "priority" },
           { "name": "kind", "type": "string", "required": false, "go": "Kind", "rust": "kind" },
+          { "name": "details", "type": "AskDetailsInput", "required": false, "go": "Details", "rust": "details" },
           { "name": "questions", "type": "AskQuestion[]", "required": true, "go": "Questions", "rust": "questions" },
           { "name": "expires_in", "type": "integer", "required": false, "go": "ExpiresIn", "rust": "expires_in" },
           { "name": "ref", "type": "string", "required": false, "go": "Ref", "rust": "ref_" },
@@ -493,6 +525,22 @@
           { "name": "body", "type": "any", "required": false, "go": "Body", "rust": "body" },
           { "name": "body_type", "type": "BodyType", "required": false, "go": "BodyType", "rust": "body_type" },
           { "name": "language", "type": "string", "required": false, "go": "Language", "rust": "language" }
+        ]
+      },
+      {
+        "name": "AskDetailsInput",
+        "contract": "AskDetailsInput",
+        "fields": [
+          { "name": "runs", "type": "string", "required": true, "go": "Runs", "rust": "runs" },
+          { "name": "runs_kind", "type": "string", "required": false, "go": "RunsKind", "rust": "runs_kind" },
+          { "name": "about", "type": "string", "required": false, "go": "About", "rust": "about" },
+          { "name": "where", "type": "string", "required": false, "go": "Where", "rust": "where_" },
+          { "name": "changes", "type": "string", "required": false, "go": "Changes", "rust": "changes" },
+          { "name": "checks", "type": "string", "required": false, "go": "Checks", "rust": "checks" },
+          { "name": "permanent", "type": "boolean", "required": false, "go": "Permanent", "rust": "permanent" },
+          { "name": "tied", "type": "boolean", "required": false, "go": "Tied", "rust": "tied" },
+          { "name": "hidden_parts", "type": "integer", "required": false, "go": "HiddenParts", "rust": "hidden_parts", "go_type": "*int" },
+          { "name": "replaces", "type": "string", "required": false, "go": "Replaces", "rust": "replaces" }
         ]
       },
       {

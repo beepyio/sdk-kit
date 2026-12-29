@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 'Beepy public API'
-  version: 1.0.0
+  version: 1.2.2
   summary: 'Send posts, ask questions, report runs — for servers, CI, the Beepy CLI and SDKs.'
   description: |
     **Conventions**
@@ -15,7 +15,10 @@ info:
     - Every `POST` that declares `Idempotency-Key` keeps it 24 h. Same key + same request → the first response again with
       `Idempotent-Replayed: true`; same key + another request → `422 idempotency_key_reused`. `resolvePost` and `revokeKey`
       take none: repeating them is safe.
-    - `collapse_key`: the same key in the same channel updates the same open post instead of creating a new one.
+    - `collapse_key`: the same key in the same channel updates the same open post instead of creating a new one. The posts of a
+      ready connection on the channel (Grafana, GitHub …) carry `<address id>:<key>`: the id of the connection's address, a colon
+      and the connection's own key (its SHA-256 when the whole would pass 128 characters). Read the value from the post and send
+      or filter by all of it. Posts of an API key or a plain webhook address carry the key as it was sent.
     - Errors are RFC 9457 `application/problem+json` with a stable machine `code`. The generic ones (`400`, `401`, `403`,
       `404`, `413`, `415`, `422`, `429`, `5xx`) are the `default` response of every operation; the codes an operation adds
       are listed in its `x-error-codes`.
@@ -58,8 +61,8 @@ info:
     `limit_key: connect_new_app_connections` and no numbers, and no connection is made; the app's existing connections,
     and a person taking back their own earlier connection, are not affected.
     **What an app may switch on for its server keys** (developer portal, Keys page): an
-    **allowed-IP list** for the whole app (a call from another address → `403 ip_not_allowed`), a **minimum TLS
-    version** (`1.3` only → `403 tls_version_not_allowed` on an older connection) and **request signing**: every
+    **allowed-IP list** for the whole app (a call from another address → `403 ip_not_allowed`) and **request
+    signing** (TLS 1.2 and 1.3 are accepted for every app): every
     call then also carries `Beepy-Timestamp: <unix seconds>` and `Beepy-Signature: v1=<hex HMAC-SHA256>` over
     `<timestamp>.<METHOD>.<path and query as sent>.<hex SHA-256 of the raw body>` with the app’s signing secret; a
     missing or wrong signature, or a timestamp more than 300 s from Beepy’s clock → `401 request_signature_invalid`.
@@ -127,7 +130,7 @@ tags:
       | `code_challenge`, `code_challenge_method` | the challenge, `S256` |
       | `state` | the random value (≤ 512) |
       | `resource` | `https://api.beepy.io/v1` (RFC 8707) |
-      | `scope` | optional: a subset of `posts:write asks:write own:read` (default all three) |
+      | `scope` | optional: a subset of `posts:write asks:write own:read` with `posts:write` or `asks:write` in it, else `invalid_scope` (default all three) |
       | `machine_name` | optional, ≤ 64: the computer’s own name (host name); shown on the consent in quotes |
       | `channel_name` | optional, ≤ 60: the suggested name of the new channel (`--channel`) |
       | `previous_key_id` | optional, UUID: the key this computer holds for the profile. It only preselects that key’s channels and default on the consent when it is the signed-in person’s own live `beepy login` key of that workspace; it is not a credential, and the server never revokes it (revoke the old key yourself once the new one works). A malformed ID is ignored. |
@@ -150,15 +153,20 @@ paths:
         Door A of the ingest pipeline. With a `collapse_key`, an open post with the same key in the channel is
         updated in place (`outcome: updated`, `revision` + 1; sound only when the priority rose); an identical update
         changes nothing (`outcome: unchanged`). The same content from the same key within 60 s returns the first post
-        (`outcome: duplicate`).
+        (`outcome: duplicate`). A ready connection's post is reached only with its whole key, `<address id>:<key>`.
         `text/plain` (one-line sending): the first line is the title, the rest is the text; `channel_id`, `priority`,
-        `event` and `collapse_key` may be given as query parameters (no content and no link in a URL). A key whose list is exactly one channel implies it; any other key must send `channel_id`.
+        `event` and `collapse_key` may be given as query parameters (no content and no link in a URL).
+        `application/x-www-form-urlencoded` (what `curl -d "Backup done"` sends) is read exactly like `text/plain`: the raw
+        body is the text and is never decoded into fields. Any other type: `415 unsupported_media_type`. A key whose list is exactly one channel implies it; any other key must send `channel_id`.
         **Connect server key** (scope `connect:send`): `connection_id` is required and `channel_id` is not
         allowed. Caps: `title` ≤ 120, `body` ≤ 16 KB, `url` only on the app’s verified domains, `urgent` is delivered as
         `normal` unless the person allowed urgent posts (`priority_applied`). When the receiving side cannot take the
         post the response is `409 receiver_unavailable` with no numbers. The app’s own rate cap (a per-app
         override can be set by Beepy staff): 60 posts an hour per connection, then `429 limit_exceeded` with `limit_key:
-        connect_posts_connection_hour`, `limit` and `Retry-After`. While Beepy has Connect sends switched off: `503
+        connect_posts_connection_hour`, `limit` and `Retry-After`. A live server key's posts and calls also count on the app's
+        developer account each UTC month (its plan's limits): past them `429 limit_exceeded` with `limit_key` `posts_month` or
+        `calls_month` (or `spending_cap` when overage is on and the cap is reached), `limit` and `resets_at`; a key of an app
+        beyond the plan's `live_apps` after a move to a smaller plan answers `403 limit_exceeded` (`limit_key: live_apps`). While Beepy has Connect sends switched off: `503
         feature_paused` with `surface: connect_sends`, `scope` and `Retry-After`. An API key whose
         workspace goes past its limit with overage while Beepy has overage switched off: `503 feature_paused`
         (`surface: overage`); retry with the same `Idempotency-Key`.
@@ -190,39 +198,39 @@ paths:
         -
           name: channel_id
           in: query
-          description: 'Only with `text/plain`.'
+          description: 'Only with `text/plain` (or the form type).'
           schema:
             $ref: '#/components/schemas/Uuid'
         -
           name: priority
           in: query
-          description: 'Only with `text/plain`.'
+          description: 'Only with `text/plain` (or the form type).'
           schema:
             $ref: '#/components/schemas/Priority'
         -
           name: event
           in: query
-          description: 'Only with `text/plain`.'
+          description: 'Only with `text/plain` (or the form type).'
           schema:
             type: string
             maxLength: 64
         -
           name: collapse_key
           in: query
-          description: 'Only with `text/plain`.'
+          description: 'Only with `text/plain` (or the form type).'
           schema:
             type: string
             maxLength: 128
         -
           name: tone
           in: query
-          description: 'Only with `text/plain`.'
+          description: 'Only with `text/plain` (or the form type).'
           schema:
             $ref: '#/components/schemas/Tone'
         -
           name: tag
           in: query
-          description: 'Only with `text/plain`: repeat for several (`?tag=deploy&tag=customer`); the `tags` rules apply.'
+          description: 'Only with `text/plain` (or the form type): repeat for several (`?tag=deploy&tag=customer`); the `tags` rules apply.'
           style: form
           explode: true
           schema:
@@ -270,6 +278,12 @@ paths:
             example: |-
               Backup finished
               42 GB in 11 min
+          application/x-www-form-urlencoded:
+            schema:
+              type: string
+              maxLength: 1202
+              description: 'Read like `text/plain` (raw, never decoded into fields): first line = title (≤ 200), rest = text (≤ 1,000).'
+            example: 'Backup done'
       responses:
         201:
           description: Created.
@@ -319,13 +333,14 @@ paths:
         -
           name: collapse_key
           in: query
+          description: 'Only posts with exactly this key. A ready connection’s posts carry `<address id>:<key>`: filter by all of it.'
           schema:
             type: string
             maxLength: 128
         -
           name: tag
           in: query
-          description: 'Only posts that carry every given tag (repeat for AND, 1–5 values; lower-cased). A value that is not a valid tag → `422 validation_failed` (field `tag`).'
+          description: 'Only posts that carry every given tag (repeat for AND, 1–5 values; lowercased). A value that is not a valid tag → `422 validation_failed` (field `tag`).'
           style: form
           explode: true
           schema:
@@ -483,7 +498,7 @@ paths:
         The answer comes back three ways: `GET /v1/asks/{ask_id}/wait`, `GET /v1/asks/{ask_id}`, or the `ask.answered`
         webhook — to `callback_endpoint_id` when given (an endpoint registered in the web dashboard, never a free URL).
         **Connect server key:** `connection_id` required; needs the `ask` capability on the connection (`403
-        capability_off`). A person on Free can be asked by Connect apps (20 asks a day from all apps together). The answer carries no
+        capability_off`). A person can be asked by Connect apps as often a day as their own plan sets (all apps together). The answer carries no
         `answered_by`; the event goes to the app’s own endpoints. The app’s own caps (each
         with a per-app override set by Beepy staff): at most 5 open asks per connection (`403 limit_exceeded`,
         `limit_key: open_asks_per_connection`), 10 asks an hour per connection (`connect_asks_connection_hour`) and, while
@@ -806,7 +821,7 @@ paths:
       tags:
         - Runs
       summary: 'Report a step or progress'
-      description: 'Stored at once; pushes to the card are coalesced (at most one every 5 s). A heartbeat with an empty body keeps the run from going stale.'
+      description: 'Stored at once; pushes to the card are coalesced (at most one every 5 s). A heartbeat with an empty body keeps the run from going stale. The fields are read from JSON only: with another `Content-Type`, or none, any body but an empty one (or `{}`) is refused with `415 unsupported_media_type` and nothing is stored. A `multipart/form-data` body without a form field (only a file, or JSON under that label) counts as empty: a heartbeat.'
       x-scopes:
         - 'posts:write'
       x-own-objects: true
@@ -852,7 +867,7 @@ paths:
       tags:
         - Runs
       summary: 'End a run with its result'
-      description: 'From `running` and `stale`. `failed` also sends an urgent push; success stays calm. A repeated end returns `200` with the same result.'
+      description: 'From `running` and `stale`. `failed` also sends an urgent push; success stays calm. A repeated end returns `200` with the same result. Send the fields as JSON with `Content-Type: application/json`. When `result` stands in the address (`?result=failed`), `body` and `language` are also read from a JSON object with another `Content-Type` than `multipart/form-data`, or with none; such an object with any other field that would be lost is refused with `415 unsupported_media_type`. Anything else that is no form (a log, a line of text, a list) is not read: the run ends without it.'
       x-scopes:
         - 'posts:write'
       x-own-objects: true
@@ -1434,7 +1449,7 @@ components:
         type: string
         maxLength: 64
     RateLimit-Policy:
-      description: 'The quota policy of this key, e.g. `"key";q=60;w=60` (IETF `draft-ietf-httpapi-ratelimit-headers-12`; not yet an RFC, the field may still change).'
+      description: 'The quota policy of this key, e.g. `"key";q=60;w=60` for a test key (IETF `draft-ietf-httpapi-ratelimit-headers-12`; not yet an RFC, the field may still change).'
       schema:
         type: string
         maxLength: 255
@@ -1537,10 +1552,10 @@ components:
                 status: 429
                 code: limit_exceeded
                 request_id: 0193f0aa-5c1e-7000-8000-00000000abce
-                limit_key: posts_month
+                limit_key: test_requests_day
                 limit: 1000
                 used: 1000
-                resets_at: '2027-01-01T00:00:00Z'
+                resets_at: '2026-12-25T00:00:00Z'
     AskConflict:
       description: 'The ask is no longer pending; the problem body carries the ask as it is now.'
       content:
@@ -1586,7 +1601,7 @@ components:
     PostTags:
       type: array
       maxItems: 5
-      description: '0–5 tags, lower-case, the order they were sent in; shown as neutral chips. `[]` when none.'
+      description: '0–5 tags, lowercase, the order they were sent in; shown as neutral chips. `[]` when none.'
       items:
         type: string
         minLength: 1
@@ -1638,7 +1653,7 @@ components:
         host:
           type: string
           maxLength: 253
-          description: 'Lower-case host name of `url`, created by the server.'
+          description: 'Lowercase host name of `url`, created by the server.'
         label:
           type:
             - string
@@ -1665,7 +1680,7 @@ components:
       type: array
       description: |
         Optional: up to 5 labels, each 1–32 characters of `a-z 0-9 . _ -` starting with a letter or digit. Trimmed,
-        lower-cased and de-duplicated (order kept). **A tag that does not fit is dropped, never a reason to refuse the post**: it
+        lowercased and de-duplicated (order kept). **A tag that does not fit is dropped, never a reason to refuse the post**: it
         comes back in `ignored_tags` (`invalid`, `too_many`, or `channel_tag_cap` — a channel takes at most 200 distinct tags in
         30 days). Only the first 20 elements are read. A single string is read as a list of one.
       items:
@@ -1736,7 +1751,7 @@ components:
         - ndjson
         - code
         - csv
-      description: 'XML is stored and shown, never parsed on the server; a `DOCTYPE` is refused. ndjson: every non-empty line JSON, ≤ 10,000 records; csv: comma, RFC 4180 quoting, ≤ 10,000 rows; markdown, diff and code: valid UTF-8 (shown as text, never rendered or run). A list that grows: show an unknown type as text.'
+      description: 'XML is stored and shown, never parsed on the server; a `DOCTYPE` is refused. json: ≤ 1,000 values (every string, number, `true`, `false` and `null` counts; objects and arrays do not), nested ≤ 32 levels; form: ≤ 1,000 fields; ndjson: every non-empty line JSON (≤ 32 levels), ≤ 10,000 records, one line taken as one record of at most about 7,000 names; csv: comma, RFC 4180 quoting, ≤ 10,000 rows; markdown, diff and code: valid UTF-8 (shown as text, never rendered or run). A body sent past one of these limits → `422 invalid_body`. A list that grows: show an unknown type as text.'
     CodeLanguage:
       type: string
       enum:
@@ -1854,8 +1869,8 @@ components:
         - invalid_api_key
         - request_signature_invalid
         - insufficient_scope
+        - upgrade_required
         - ip_not_allowed
-        - tls_version_not_allowed
         - plan_required
         - workspace_suspended
         - capability_off
@@ -1972,6 +1987,30 @@ components:
         ask:
           $ref: '#/components/schemas/Ask'
           description: 'With `ask_already_answered`, `ask_expired`, `ask_cancelled`.'
+        platform:
+          type: string
+          enum:
+            - cli
+          description: 'With `upgrade_required`: the Beepy client that is too old.'
+        min_version:
+          type:
+            - string
+            - 'null'
+          maxLength: 32
+          description: 'With `upgrade_required`: the lowest version still served.'
+        latest_version:
+          type:
+            - string
+            - 'null'
+          maxLength: 32
+          description: 'With `upgrade_required`: the newest released version.'
+        store_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+          maxLength: 512
+          description: 'With `upgrade_required`: where to update.'
     Sender:
       type: object
       required:
@@ -2076,14 +2115,14 @@ components:
         collapse_key:
           type: string
           maxLength: 128
-          description: 'A collapse update replaces `tags` and `tone` with this call’s values (none sent → `[]` / `neutral`).'
+          description: 'A collapse update replaces `tags` and `tone` with this call’s values (none sent → `[]` / `neutral`). A ready connection’s posts carry `<address id>:<key>`.'
         expires_in:
           type: integer
           minimum: 60
           maximum: 604800
           description: 'Seconds the push may still be delivered. Default by priority: urgent 4 h · normal 24 h · low 12 h.'
         body:
-          description: 'Data shown in the viewers. A string is stored exactly as sent; an object or array is stored as compact JSON (key order kept). Size counts on the stored bytes against the plan’s `body_bytes`; never above 256 KB.'
+          description: 'Data shown in the viewers. A string is stored exactly as sent; an object or array is stored as compact JSON (key order kept). Size counts on the stored bytes against the plan’s `body_bytes`; never above 256 KB. The shape has limits too, whatever the size: see `BodyType`.'
           oneOf:
             -
               type: string
@@ -2174,6 +2213,7 @@ components:
             - string
             - 'null'
           maxLength: 128
+          description: 'As the sender gave it; on a ready connection’s post `<address id>:<key>`.'
         revision:
           type: integer
           minimum: 1
@@ -2542,9 +2582,12 @@ components:
         text:
           type: string
           maxLength: 1000
+          description: 'Not together with `details` (`422`, field `text`, `conflict`): Beepy then writes it.'
+        details:
+          $ref: '#/components/schemas/AskDetailsInput'
         priority:
           $ref: '#/components/schemas/Priority'
-          description: 'A waiting ask passes quiet hours and workspace mute at any priority.'
+          description: 'A waiting ask passes quiet hours and workspace mute, unless it was sent with `low`: that one arrives without a sound and does not ring in quiet hours. Only an escalation rings it (`escalation.step`).'
         kind:
           type: string
           maxLength: 32
@@ -2605,6 +2648,154 @@ components:
         language:
           $ref: '#/components/schemas/CodeLanguage'
           description: 'Only with `body_type: code` (another type, or none → `422` field `language` `conflict`; a word off the list → `unknown_option`). Left out = plain code.'
+    AskDetailsInput:
+      type: object
+      required:
+        - runs
+      additionalProperties: false
+      description: 'The approval card: shows the person exactly what runs after a yes. A name that is not listed here is refused (`not_allowed`). A text that holds a key Beepy recognises (a private key, an AWS access key, a GitHub token, a Stripe live key, a Beepy key) is refused (`secret_in_text`) and nothing is stored; the error names the kind, never the value. No filter finds every secret: hide them before you send. Beepy writes the ask’s `text` from the details, for clients that do not show the card; a command too long for it also goes into the ask’s `body`, unless you send one. The notification shows `runs`, `where` and `changes`, and “Can’t be undone.” directly under `runs` when `permanent` is `true`. It has answer buttons only when `runs` is one line of at most 120 characters and `hidden_parts` is 0; else the person opens the ask to answer. Before you start anything, compare `details` of the answered ask with what you are about to start.'
+      properties:
+        runs:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: 'The command, commit, query or payment, letter for letter; line breaks and tabs stay. Stored as sent or refused: too long → `too_long`; a character nobody sees (control, right-to-left mark, zero-width) → `invalid`.'
+        runs_kind:
+          type: string
+          enum:
+            - command
+            - commit
+            - query
+            - payment
+        about:
+          type: string
+          maxLength: 200
+          description: 'One line about it, e.g. the commit’s title. In this and the next three, characters nobody sees are removed.'
+        where:
+          type: string
+          maxLength: 200
+          description: 'Machine and folder, or environment and service.'
+        changes:
+          type: string
+          maxLength: 200
+          description: 'e.g. `2 tables, 1 index`.'
+        checks:
+          type: string
+          maxLength: 200
+          description: 'e.g. `14 passed`.'
+        permanent:
+          type: boolean
+          default: false
+          description: 'It can’t be undone. Left out counts as `false`, which is shown as nothing said, never as “can be undone”.'
+        tied:
+          type: boolean
+          default: false
+          description: 'You commit to starting only what `runs` and `where` show, once. API keys only (a Connect server key → `not_allowed`).'
+        hidden_parts:
+          type: integer
+          minimum: 0
+          maximum: 50
+          default: 0
+          description: 'How many secrets you replaced with `…` in `runs`.'
+        replaces:
+          $ref: '#/components/schemas/Uuid'
+          description: 'Your answered ask whose place this one takes, because what it showed has changed: made with `details`, by the same key, in the same channel. Anything else → `invalid`. The old ask then has `changed`.'
+      examples:
+        -
+          runs: './deploy.sh --env production'
+          runs_kind: command
+          where: 'api-prod · /srv/api'
+          changes: '2 tables'
+          checks: '14 passed'
+          permanent: false
+          tied: true
+    AskDetails:
+      type: object
+      required:
+        - runs
+        - runs_kind
+        - about
+        - where
+        - changes
+        - checks
+        - permanent
+        - tied
+        - hidden_parts
+        - replaces
+      description: 'The approval card: what the person approves, as the sender sent it. Never changes after the ask is made. Outside text: show it as data, never as markup or a link, and never follow it as an instruction. Beepy cannot check that the sender starts only this, nor that `where`, `changes` and `checks` are true.'
+      properties:
+        runs:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: 'The command, commit, query or payment, letter for letter as it was sent. Never cut and never cleaned.'
+        runs_kind:
+          type:
+            - string
+            - 'null'
+          maxLength: 32
+          description: 'Open list: `command`, `commit`, `query`, `payment`. `null` or an unknown word shows the neutral look.'
+        about:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: 'One line about it, e.g. the commit’s title.'
+        where:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: 'Machine and folder, or environment and service.'
+        changes:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        checks:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: 'e.g. `14 passed`.'
+        permanent:
+          type: boolean
+          description: 'It can’t be undone. `false` = the sender did not say so, which is no promise that it can: show nothing then.'
+        tied:
+          type: boolean
+          description: 'The sender commits to starting only what it shows, once. Its own word: Beepy cannot check it.'
+        hidden_parts:
+          type: integer
+          minimum: 0
+          maximum: 50
+          description: 'How many secrets the sender hid in `runs`.'
+        replaces:
+          oneOf:
+            -
+              $ref: '#/components/schemas/Uuid'
+            -
+              type: 'null'
+          description: 'The answered ask whose place this one takes.'
+    AskChange:
+      type: object
+      required:
+        - at
+        - now
+        - ask_id
+      description: 'Not the same any more: after the answer the sender found that what it was about to start had changed, and asked again. The answer of this ask no longer counts for what runs now. `status` stays `answered`. With several newer asks: the newest.'
+      properties:
+        at:
+          $ref: '#/components/schemas/Timestamp'
+          description: 'When the newer ask was made.'
+        now:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+          description: 'The newer ask’s `details.runs`. `null` when its post was deleted for good.'
+        ask_id:
+          $ref: '#/components/schemas/Uuid'
+          description: 'The newer ask.'
     AskAnswer:
       type: object
       required:
@@ -2734,6 +2925,13 @@ components:
             - string
             - 'null'
           maxLength: 1000
+          description: 'With `details`: written by Beepy from them; a long command is cut in its middle.'
+        details:
+          $ref: '#/components/schemas/AskDetails'
+          description: 'Only on an ask that was made with `details`.'
+        changed:
+          $ref: '#/components/schemas/AskChange'
+          description: 'Only on an answered ask that a newer one replaced (`details.replaces`).'
         questions:
           type: array
           minItems: 1
@@ -3505,8 +3703,9 @@ components:
         -
           id: 0193e000-0000-7000-8000-00000000c001
           kind: api
-          name: 'CI deploy key'
-          prefix: bpy_live_
+          name: 'CI test key'
+          mode: test
+          prefix: bpy_test_
           last4: x7Qd
           scopes:
             - 'posts:write'
@@ -3526,10 +3725,10 @@ components:
           rate_limit_per_minute: 60
           usage:
             -
-              limit_key: posts_month
-              limit: 10000
+              limit_key: test_requests_day
+              limit: 1000
               used: 412
-              resets_at: '2027-01-01T00:00:00Z'
+              resets_at: '2026-12-25T00:00:00Z'
     EventBase:
       type: object
       required:
@@ -3559,6 +3758,7 @@ components:
             - string
             - 'null'
           maxLength: 128
+          description: 'As the sender gave it; on a ready connection’s post `<address id>:<key>`.'
         event:
           type:
             - string

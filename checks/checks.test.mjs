@@ -25,6 +25,14 @@ const linesOf = (kit, id) => (caseOf(kit, id).steps?.[0] ?? caseOf(kit, id)).cal
 
 test("the kit as it is has nothing wrong", () => assert.deepEqual(lint(loaded), []));
 
+test("a case may name the next release, which comes after it", () => {
+  const kit = kitWith((k) => {
+    k.version = "1.4.2";
+    caseOf(k, RETRY).since = "1.5.0";
+  });
+  assert.deepEqual(lint(kit).filter((text) => /since/.test(text)), []);
+});
+
 for (const [what, change, says] of [
   ["a contract edited by hand", (k) => (k.contractSha256 = "0"), /sha256 is not the contract file's/],
   ["an operation at another path", (k) => (op(k, "posts.get").operations[0].path = "/v1/post/{post_id}"), /no getPost at GET \/v1\/post/],
@@ -51,9 +59,9 @@ for (const [what, change, says] of [
   ["a client option nobody defined", (k) => k.interface.client.options.splice(3, 1), /a case may set max_tries, which is no option/],
   ["a resource under another Go type", (k) => (k.interface.client.resources[0].go_type = "KeysService"), /resources key: go must be Key of type KeyService/],
   ["a resource under another Rust type", (k) => (k.interface.client.resources[1].rust_type = "beepy::Posts"), /rust_type must be beepy::resources::Posts/],
-  ["an error without a name", (k) => delete k.interface.errors.types[3].php, /errors webhook: has no name for php/],
+  ["an error without a name", (k) => delete k.interface.errors.types.at(-1).php, /errors webhook: has no name for php/],
   ["an error field that is missing", (k) => k.interface.errors.types[0].fields.pop(), /errors api: has no field retry_after_s/],
-  ["a webhook reason too few", (k) => k.interface.errors.types[3].fields[0].values.pop(), /errors webhook\.reason: its values/],
+  ["a webhook reason too few", (k) => k.interface.errors.types.at(-1).fields[0].values.pop(), /errors webhook\.reason: its values/],
   ["a webhook tolerance without a Go name", (k) => delete op(k, "webhook.verify").constructor[1].names.go, /tolerance: has no name for go/],
   ["an option type without a name", (k) => delete k.interface.option_types.go.webhook, /option_types: go has no name for webhook/],
   ["a builder that is not at the crate's root", (k) => (k.interface.option_types.rust.client_builder = "beepy::client::Builder"), /is not a type at the root of beepy/],
@@ -64,10 +72,13 @@ for (const [what, change, says] of [
   ["a case in the wrong file", (k) => (caseOf(k, RETRY).id = "retry.other"), /the id asks for cases\/retry\/retry\.other\.json/],
   ["a case for an op that does not exist", (k) => (caseOf(k, RETRY).call.op = "posts.make"), /"posts\.make", which is not in interface\.json/],
   ["a case newer than the kit", (k) => (caseOf(k, RETRY).since = "9.0.0"), /since 9\.0\.0 is newer/],
+  ["a case newer than the next release", (k) => ((k.version = "1.4.2"), (caseOf(k, RETRY).since = "1.5.1")), /retry-after\.json: since 1\.5\.1 is newer/],
   ["two cases with one id", (k) => k.cases.push(structuredClone(k.cases[0])), /is also in/],
   ["a body field the SDKs do not offer", (k) => (caseOf(k, RETRY).call.args.body.connection_id = "x"), /does not offer the field "connection_id"/],
   ["a call without its required field", (k) => delete caseOf(k, RETRY).call.args.body.title, /posts\.create needs the field "title"/],
   ["approved with only half of its arguments", (k) => (caseOf(k, RETRY).call = { op: "approved", args: { ask: {}, option: "go" } }), /question and option, or neither/],
+  ["approved_for without the command", (k) => (caseOf(k, RETRY).call = { op: "approved_for", args: { ask: {} } }), /approved_for needs "runs"/],
+  ["approved_for with an ask and a result", (k) => (caseOf(k, RETRY).call = { op: "approved_for", args: { ask: {}, result: {}, runs: "x" } }), /approved_for needs either ask or result/],
   ["a raw call without a path", (k) => (caseOf(k, RETRY).call = { op: "request", args: { method: "GET" } }), /request needs "path"/],
   ["a request the op never sends", (k) => (caseOf(k, RETRY).timeline[0].request.path = "/v1/asks"), /never sends POST \/v1\/asks/],
   ["a header compared with nothing", (k) => delete caseOf(k, RETRY).timeline[0].request.headers, /"key1" was not captured before/],
@@ -78,6 +89,9 @@ for (const [what, change, says] of [
   ["a fixture the contract does not allow", (k) => (k.fixtures.find((f) => f.name === "ask.pending").data.status = "waiting"), /"waiting" is not one of pending/],
   ["a value Go cannot tell from a missing one", (k) => (k.fixtures.find((f) => f.name === "ask.pending").data.questions[0].multi = false), /ask\.pending\.json: questions\.multi is false, which Go reads/],
   ["the same in the arguments of a call", (k) => (caseOf(k, "asks.create").steps[0].call.args.body.questions[0].options[1].recommended = false), /options\.recommended is false/],
+  ["an empty line in the details of a new ask", (k) => (caseOf(k, "asks.create.details").steps[1].call.args.body.details.where = ""), /details\.where is "", which Go reads/],
+  ["a new ask with another return type", (k) => (op(k, "asks.create").returns.type = "Run"), /asks\.create: returns Run, the contract gives Ask/],
+  ["a details error without a name", (k) => delete k.interface.errors.types[1].go, /errors details: has no name for go/],
   ["an async client without a name", (k) => delete k.interface.client.async.python.type, /client\.async: python has no type/],
   ["a line of the script without a name", (k) => delete k.interface.testing.script[0].go, /testing\.approve: go is undefined, the rule gives Approve/],
   ["a name of the helper against the rule", (k) => (k.interface.testing.script[4].php = "no_answer()"), /testing\.no_answer: php is no_answer\(\), the rule gives noAnswer/],

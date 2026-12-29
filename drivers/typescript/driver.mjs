@@ -5,8 +5,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { approved, BeepyApiError, BeepyNetworkError, BeepyWebhookError, createBeepy, SDK_VERSION, Webhook } from "@beepyio/sdk";
+import * as sdk from "@beepyio/sdk";
 import { createFakeBeepy, signedEvent } from "@beepyio/sdk/testing";
+
+const { approved, BeepyApiError, BeepyNetworkError, BeepyWebhookError, createBeepy, SDK_VERSION, Webhook } = sdk;
+/** Names that a version without the details of an ask does not have. */
+const { approvedFor, BeepyDetailsError } = sdk;
 
 /** The driver could not do its work; never the SDK's doing. */
 class DriverError extends Error {}
@@ -98,7 +102,19 @@ const OPS = {
   }),
 };
 
-const extraOf = (error) => (error.type === "api" && error.problem !== null ? written("Problem", error.problem).extra_keys : []);
+if (approvedFor !== undefined) {
+  OPS.approved_for = async (_beepy, a) => {
+    const start = { runs: a.runs, ...(a.where === undefined ? {} : { where: a.where }) };
+    const which = a.question === undefined ? [] : [{ question: a.question, option: a.option }];
+    return { result: approvedFor(a.ask ?? a.result, start, ...which), extra_keys: [] };
+  };
+}
+
+/** The fields beyond the type in what an error carries. */
+function extraOf({ type, problem, ask }) {
+  if (type === "details") return written("Ask", ask).extra_keys;
+  return type === "api" && problem !== null ? written("Problem", problem).extra_keys : [];
+}
 
 /** The lines of a script, by the kit's names. */
 const SCRIPT = {
@@ -137,8 +153,8 @@ async function playLine(fake, line, results) {
     }
     if (line.read !== undefined) return { ok: true, result: READS[line.read](fake) };
     const args = filled(line.args, results);
-    // `approved` needs no client, and asking for it after a mistake would be one more use of the fake.
-    return { ok: true, ...(await OPS[line.op](line.op === "approved" ? undefined : fake.client, args)) };
+    // The approvals need no client, and asking for it after a mistake would be one more use of the fake.
+    return { ok: true, ...(await OPS[line.op](line.op.startsWith("approved") ? undefined : fake.client, args)) };
   } catch (error) {
     if (error instanceof DriverError) return { ok: false, error: { type: "driver", message: error.message } };
     const known = errorOf(error);
@@ -157,6 +173,11 @@ OPS["testing.signed_event"] = async (_beepy, a) => ({ result: await signedEvent(
 /** An error in the kit's words; null when it is none of the SDK's. */
 function errorOf(error) {
   const { message } = error;
+  // It is an API error too, so it is looked for first.
+  if (BeepyDetailsError !== undefined && error instanceof BeepyDetailsError) {
+    const { status, code, requestId, ask } = error;
+    return { type: "details", message, status, code, request_id: requestId, ask };
+  }
   if (error instanceof BeepyApiError) {
     const { status, code, problem, requestId, retryAfterS } = error;
     return { type: "api", message, status, code, problem, request_id: requestId, retry_after_s: retryAfterS };

@@ -1,0 +1,96 @@
+{
+  "id": "asks.create-and-wait.details",
+  "title": "The wait for an ask with details ends in an approval for exactly that command",
+  "since": "1.1.0",
+  "ops": ["approved_for", "asks.create_and_wait"],
+  "steps": [
+    {
+      "title": "created, pending, answered",
+      "call": {
+        "op": "asks.create_and_wait",
+        "args": {
+          "body": {
+            "title": "Ship v2.4.1 to production?",
+            "questions": [
+              {
+                "key": "confirm",
+                "options": [
+                  { "key": "approve", "label": "Approve", "recommended": true },
+                  { "key": "deny", "label": "Deny" }
+                ]
+              }
+            ],
+            "details": {
+              "runs": "./deploy.sh --env production",
+              "runs_kind": "command",
+              "where": "api-prod · /srv/api",
+              "changes": "2 tables",
+              "tied": true
+            }
+          }
+        }
+      },
+      "timeline": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/v1/asks",
+            "headers": { "idempotency-key": { "capture": "key1" } },
+            "json": {
+              "title": "Ship v2.4.1 to production?",
+              "questions": [
+                {
+                  "key": "confirm",
+                  "options": [
+                    { "key": "approve", "label": "Approve", "recommended": true },
+                    { "key": "deny", "label": "Deny" }
+                  ]
+                }
+              ],
+              "details": {
+                "runs": "./deploy.sh --env production",
+                "runs_kind": "command",
+                "where": "api-prod · /srv/api",
+                "changes": "2 tables",
+                "tied": true
+              }
+            }
+          },
+          "respond": { "status": 201, "fixture": "ask.with-details" }
+        },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "fixture": "ask.with-details", "merge": { "retry_after_s": 5 } }
+        },
+        { "sleep_s": 5 },
+        {
+          "request": { "method": "GET", "path": "/v1/asks/0193f0a9-1111-7aaa-8bbb-000000000001/wait" },
+          "respond": { "status": 200, "fixture": "ask.answered-with-details" }
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "result": { "ask": { "fixture": "ask.answered-with-details" }, "end": "answered" },
+        "replayed": false
+      }
+    },
+    {
+      "title": "an approval for this command in this place",
+      "call": {
+        "op": "approved_for",
+        "args": { "result": { "result_of": 1 }, "runs": "./deploy.sh --env production", "where": "api-prod · /srv/api" }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": true }
+    },
+    {
+      "title": "none for another command",
+      "call": {
+        "op": "approved_for",
+        "args": { "result": { "result_of": 1 }, "runs": "./deploy.sh --env staging", "where": "api-prod · /srv/api" }
+      },
+      "timeline": [],
+      "expect": { "ok": true, "result": false }
+    }
+  ]
+}

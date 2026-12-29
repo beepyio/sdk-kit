@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/beepyio/beepy-cli",
   "path": "packages/sdk/openapi/public.v1.yaml",
-  "commit": "dd4d43e44dbcda3de505f822dae9cd71500a33fa",
-  "read_at": "2026-12-22T19:43:21Z",
-  "sha256": "18d8407b22c682ae60eac8e0f3ef7c03c1b7a1b92e385a51ba62780b33511e11",
-  "contract_version": "1.0.0"
+  "commit": "5088278e1779151f98fa2fd0cbe8953fae78f0f8",
+  "read_at": "2026-12-29T14:44:34Z",
+  "sha256": "93a1ebf476ae6990f2fece5845e87eb14497e53ee7db6459c1746504048107d3",
+  "contract_version": "1.2.2"
 }

@@ -32,7 +32,7 @@ const contractFolder = () => {
 const contract = readFileSync(join(KIT_ROOT, "contract/public.v1.yaml"), "utf8");
 /** The list of error codes, up to its first value. */
 const CODES = /\n {4}ErrorCode:\n(?: {6}(?!enum:).*\n)* {6}enum:\n/;
-const newer = contract.replace("\n  version: 1.0.0\n", "\n  version: 1.1.0\n");
+const newer = contract.replace(/\n {2}version: \S+\n/, "\n  version: 99.0.0\n");
 
 test("an addition is taken, with its source", () => {
   const root = contractFolder();
@@ -44,7 +44,7 @@ test("an addition is taken, with its source", () => {
   const source = JSON.parse(readFileSync(join(root, "contract/SOURCE.json"), "utf8"));
   assert.deepEqual(
     [source.commit, source.read_at, source.sha256, source.contract_version, source.path],
-    [COMMIT, "2027-01-02T03:04:05Z", sha256(text), "1.1.0", "packages/sdk/openapi/public.v1.yaml"],
+    [COMMIT, "2027-01-02T03:04:05Z", sha256(text), "99.0.0", "packages/sdk/openapi/public.v1.yaml"],
   );
 });
 

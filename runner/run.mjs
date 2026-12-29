@@ -47,13 +47,13 @@ export function itemsOf(kit) {
 }
 
 /**
- * The arguments as the driver gets them: what an earlier call returned and, for `approved`, each fixture put in its
+ * The arguments as the driver gets them: what an earlier call returned and, for the approvals, each fixture put in its
  * place; a test on the fake without what the case expects of it.
  */
 function filledArgs({ op, args: written }, fixtures, results) {
   if (op === "testing.fake") return { steps: written.steps.map(({ expect, ...line }) => line) };
   const args = filled(written, results);
-  if (op !== "approved") return args;
+  if (op !== "approved" && op !== "approved_for") return args;
   const fill = (v) => (typeof v?.fixture === "string" ? { ...fixtures.get(v.fixture), ...v.merge } : v);
   const { ask, result } = args;
   return {
